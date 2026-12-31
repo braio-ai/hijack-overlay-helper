@@ -1,13 +1,16 @@
 # AGENTS.md
 
 ## Project
-<!-- One or two sentences: purpose, stack, key directories. -->
+A macOS 27 menu bar app that starts and stops an Audio Hijack session, mutes its microphone block and shows the state in an overlay. Swift 6, SwiftUI and AppKit, no packages. App code is in `HijackOverlayHelper/`, tests in `HijackOverlayHelperTests/`.
 
 ## Commands
-<!-- Build, test, lint commands. -->
+- Build and test: `xcodebuild test -project HijackOverlayHelper.xcodeproj -scheme HijackOverlayHelper -derivedDataPath build`
+- Run: `open build/Build/Products/Debug/HijackOverlayHelper.app`
 
 ## Traps
-<!-- The few mistakes that break things here. Add one when the same mistake happens twice. -->
+- Talk to Audio Hijack only through `HijackScript`: it has no AppleScript, and a script answers only by writing the state file.
+- Never start a session or change a block on the developer's machine to test: it changes their live audio. Test the script against the fake in the tests.
+- Add a source file by putting it in the target's folder: the project uses synchronized folders, so do not edit `project.pbxproj` for it.
 
 ## Before done
 <!-- Every place a change must reach: entry points, clients, contracts, translations, docs. -->

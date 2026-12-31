@@ -1,15 +1,28 @@
-# Project name
+# Hijack Overlay Helper
 
-<!-- Short project description. -->
+A macOS menu bar app for [Audio Hijack](https://rogueamoeba.com/audiohijack/). It starts and stops one session, mutes and unmutes its microphone block, and shows the state in an overlay. It replaces Shortcuts and notifications.
 
-## Setup after copying the template
+- Menu bar only: the app is in the Dock only while its settings window is open.
+- Two system-wide hotkeys: start or stop the session (⌃⌥⌘H), mute or unmute the microphone (⌃⌥⌘M). Change them in the settings.
+- The overlay is visible while the session runs. Its position is set in the settings.
+- Mute applies to the block with the configured name ("Input Mic") in every session, so it survives a switch to another session.
+- A change made in Audio Hijack itself appears within 3 seconds.
 
-1. Replace `area:example` in `.github/labels.yml` with the parts of this project.
-2. Merge that change to `main`: the "Sync labels" workflow creates the labels.
-3. Fill in `AGENTS.md`.
-4. Uncomment the blocks for this project's stack in `.github/dependabot.yml`.
-5. Check the owners in `.github/CODEOWNERS`: replace `@OWNER` if it is still there.
-6. Delete this section.
+## Requirements
+
+- macOS 27 and Xcode 27.
+- Audio Hijack 4.3 or newer, with "Allow execution of external scripts" on in its settings.
+
+## Build and run
+
+Open `HijackOverlayHelper.xcodeproj` in Xcode and run, or:
+
+```sh
+xcodebuild test -project HijackOverlayHelper.xcodeproj -scheme HijackOverlayHelper -derivedDataPath build
+open build/Build/Products/Debug/HijackOverlayHelper.app
+```
+
+The build is signed to run locally. A Developer ID signature and notarization are not set up yet.
 
 Issue forms need the `Bug`, `Feature`, and `Task` issue types in the GitHub organization.
 

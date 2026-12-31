@@ -1,5 +1,4 @@
 # Labels for this repository. `labels-sync.yml` creates and updates them; it never deletes.
-# Replace `area:example` with one `area:*` label per part of the project.
 - name: P0
   color: "b60205"
   description: Drop everything. Production is broken or work is blocked.
@@ -24,6 +23,6 @@
 - name: fix
   color: "1d76db"
   description: Set on a pull request from its title. Groups release notes.
-- name: area:example
+- name: area:app
   color: "bfd4f2"
-  description: Replace with a real part of the project.
+  description: The macOS app.
