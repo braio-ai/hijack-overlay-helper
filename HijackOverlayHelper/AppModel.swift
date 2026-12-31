@@ -9,10 +9,13 @@ final class AppModel {
     var sessionName: String { didSet { save(sessionName, "sessionName"); refresh() } }
     var blockName: String { didSet { save(blockName, "blockName"); poll() } }
     var overlayPosition: OverlayPosition { didSet { save(overlayPosition.rawValue, "overlayPosition"); refresh() } }
+    /// The audio device the overlay reads the sound level from: the one the session plays into.
+    var levelDevice: String { didSet { save(levelDevice, "levelDevice"); refresh() } }
     var sessionHotkey: Hotkey? { didSet { save(sessionHotkey?.rawValue, "sessionHotkey"); applyHotkeys() } }
     var micHotkey: Hotkey? { didSet { save(micHotkey?.rawValue, "micHotkey"); applyHotkeys() } }
     /// The overlay stays visible while the settings window is open, so a new position can be seen.
-    var settingsOpen = false { didSet { refresh() } }
+    /// Starts true with the launch argument `-previewOverlay YES`, to look at the overlay without a running session.
+    var settingsOpen = UserDefaults.standard.bool(forKey: "previewOverlay") { didSet { refresh() } }
 
     /// nil: Audio Hijack is not running, or has not answered yet.
     private(set) var state: HijackState?
@@ -29,6 +32,7 @@ final class AppModel {
         sessionName = defaults.string(forKey: "sessionName") ?? ""
         blockName = defaults.string(forKey: "blockName") ?? "Input Mic"
         overlayPosition = OverlayPosition(rawValue: defaults.string(forKey: "overlayPosition") ?? "") ?? .topRight
+        levelDevice = defaults.string(forKey: "levelDevice") ?? "Hijack Mic"
         // ⌃⌥⌘H and ⌃⌥⌘M until the person records their own.
         let modifiers = NSEvent.ModifierFlags([.control, .option, .command]).carbon
         sessionHotkey = defaults.string(forKey: "sessionHotkey").map(Hotkey.init(rawValue:))
@@ -104,7 +108,7 @@ final class AppModel {
     }
 
     private func refresh() {
-        overlay.update(session: selected, blockName: blockName, position: overlayPosition, preview: settingsOpen)
+        overlay.update(session: selected, blockName: blockName, position: overlayPosition, preview: settingsOpen, device: levelDevice)
     }
 
     private func applyHotkeys() {

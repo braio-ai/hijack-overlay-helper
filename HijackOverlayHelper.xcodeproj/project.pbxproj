@@ -356,6 +356,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Hijack Overlay Helper";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Shows the sound level of the Audio Hijack session in the overlay.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -373,6 +374,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Hijack Overlay Helper";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Shows the sound level of the Audio Hijack session in the overlay.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

@@ -76,6 +76,10 @@ struct SettingsView: View {
                 Picker("Position", selection: $model.overlayPosition) {
                     ForEach(OverlayPosition.allCases) { Text($0.rawValue).tag($0) }
                 }
+                Picker("Sound level from", selection: $model.levelDevice) {
+                    // The saved device stays selectable while it is unplugged.
+                    ForEach(Array(Set(LevelMeter.deviceNames + [model.levelDevice])).sorted(), id: \.self) { Text($0).tag($0) }
+                }
             }
             Section("Hotkeys") {
                 LabeledContent("Start or stop session") { HotkeyRecorder(hotkey: $model.sessionHotkey) }

@@ -64,3 +64,20 @@ private func fakeAudioHijack() -> JSContext {
     #expect(state.sessions.map(\.running) == [false, false, false])
     #expect(state.sessions.map(\.micDisabled) == [true, false, nil])
 }
+
+@Test func overlayStatusFollowsSessionAndSilence() {
+    func status(running: Bool, mic: Bool?, quiet: Bool) -> OverlayStatus {
+        OverlayStatus(session: .init(name: "A", running: running, micDisabled: mic), quiet: quiet)
+    }
+    #expect(OverlayStatus(session: nil, quiet: true) == .stopped)
+    #expect(status(running: false, mic: false, quiet: true) == .stopped)
+    #expect(status(running: true, mic: false, quiet: false) == .live)
+    #expect(status(running: true, mic: false, quiet: true) == .quiet)
+    // Silence is expected when muted: it must not read as a lost signal.
+    #expect(status(running: true, mic: true, quiet: true) == .muted)
+    #expect(status(running: true, mic: nil, quiet: true) == .noBlock)
+    #expect(LevelMeter.level(decibels: -.infinity) == 0)
+    #expect(LevelMeter.level(decibels: -60) == 0)
+    #expect(LevelMeter.level(decibels: -25) == 0.5)
+    #expect(LevelMeter.level(decibels: 3) == 1)
+}

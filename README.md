@@ -4,7 +4,8 @@ A macOS menu bar app for [Audio Hijack](https://rogueamoeba.com/audiohijack/). I
 
 - Menu bar only: the app is in the Dock only while its settings window is open.
 - Two system-wide hotkeys: start or stop the session (⌃⌥⌘H), mute or unmute the microphone (⌃⌥⌘M). Change them in the settings.
-- The overlay is visible while the session runs. Its position is set in the settings.
+- The overlay is a small glass pill, visible while the session runs. It opens with the session name for 2 seconds when something changes. Its position is set in the settings.
+- The wave in the overlay is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it. The pill turns orange when the microphone is on and no sound arrives for 5 seconds.
 - Mute applies to the block with the configured name ("Input Mic") in every session, so it survives a switch to another session.
 - A change made in Audio Hijack itself appears within 3 seconds.
 
