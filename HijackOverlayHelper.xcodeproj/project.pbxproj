@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		34E9E9B9E2229A4887A78E10 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = B07287218E6C5436DE94EE65 /* Sentry */; };
 		F03F32191845CF0FF33D8C28 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 58AF82D87FAE28EA0FBD8388 /* Sparkle */; };
 /* End PBXBuildFile section */
 
@@ -52,6 +53,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F03F32191845CF0FF33D8C28 /* Sparkle in Frameworks */,
+				34E9E9B9E2229A4887A78E10 /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -97,6 +99,7 @@
 			name = HijackOverlayHelper;
 			packageProductDependencies = (
 				58AF82D87FAE28EA0FBD8388 /* Sparkle */,
+				B07287218E6C5436DE94EE65 /* Sentry */,
 			);
 			productName = HijackOverlayHelper;
 			productReference = DDE466ED9A8EEFD226DFC140 /* HijackOverlayHelper.app */;
@@ -153,6 +156,7 @@
 			mainGroup = C1ED8ECEC19D9BEC7DFFF706;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				D4B177FA6A1085C11FD77BD0 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 				2E64A29A5665CCB2F643FCC3 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -390,6 +394,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = ai.braio.HijackOverlayHelper;
 				SDKROOT = macosx;
+				SENTRY_DSN = "https://a91d8e0bdf6853f3db0509554c3619bd@o4511582935580672.ingest.de.sentry.io/4512695908958288";
 			};
 			name = Debug;
 		};
@@ -412,6 +417,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = ai.braio.HijackOverlayHelper;
 				SDKROOT = macosx;
+				SENTRY_DSN = "https://a91d8e0bdf6853f3db0509554c3619bd@o4511582935580672.ingest.de.sentry.io/4512695908958288";
 			};
 			name = Release;
 		};
@@ -456,6 +462,14 @@
 				version = 2.11.2;
 			};
 		};
+		D4B177FA6A1085C11FD77BD0 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = exactVersion;
+				version = 9.38.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -463,6 +477,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2E64A29A5665CCB2F643FCC3 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		B07287218E6C5436DE94EE65 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D4B177FA6A1085C11FD77BD0 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

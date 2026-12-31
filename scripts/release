@@ -3,11 +3,16 @@
 # Usage: scripts/release <version>   <n>.<n>.<n> with an optional -suffix; a suffixed version is a prerelease.
 #        DRY_RUN=1 scripts/release <version>   builds and checks everything, leaves the result in dist/, publishes nothing.
 # Needs: the Apple Development certificate of team G292C8CN3X, the Sparkle EdDSA private key in the login
-# Keychain, and `gh` signed in. Every check runs before the tag and the upload.
+# Keychain, `gh` signed in, and sentry-cli with a Sentry auth token for the dSYM upload: env SENTRY_AUTH_TOKEN,
+# or else 1Password (`op`). Every check runs before the tag and the upload.
 set -euo pipefail
 
 REPO_URL=https://github.com/braio-ai/hijack-overlay-helper
 NAME=HijackOverlayHelper
+SENTRY_ORG=braio
+SENTRY_PROJECT=hijack-overlay-helper-macos
+# An organization token: it uploads symbols for every project of the organization.
+SENTRY_TOKEN_REF=${SENTRY_TOKEN_REF:-op://Braio DevOps/Sentry - Verborra - AuthKey/credential}
 
 usage() { echo "usage: scripts/release <version>   (<n>.<n>.<n> with an optional -suffix, e.g. 0.2.0 or 0.2.0-beta1)" >&2; exit 2; }
 fail() { echo "release: $*" >&2; exit 1; }
@@ -41,6 +46,12 @@ codesign --verify --deep --strict "$APP" || fail "the code signature does not ve
 # get-task-allow lets any process of the user attach to the app.
 ! codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow || fail "the release build carries get-task-allow"
 
+# Without a DSN the build sends no reports, and a crash report without its dSYM shows addresses only.
+DSN=$(/usr/libexec/PlistBuddy -c "Print :SentryDSN" "$APP/Contents/Info.plist" 2>/dev/null || true)
+[ -n "$DSN" ] || fail "SentryDSN is empty in the built Info.plist"
+[ -d "$APP.dSYM" ] || fail "no dSYM at $APP.dSYM"
+command -v sentry-cli >/dev/null || fail "sentry-cli is missing; brew install getsentry/tools/sentry-cli"
+
 ARCHS_FOUND=$(lipo -archs "$APP/Contents/MacOS/$NAME")
 [ "$ARCHS_FOUND" = "arm64" ] || fail "the binary must be arm64 only, found: $ARCHS_FOUND"
 
@@ -61,6 +72,11 @@ fi
 
 # A release from a branch would ship code that is not on main.
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "HEAD is not origin/main; release from an up-to-date main"
+# The token reaches sentry-cli only through its environment.
+TOKEN=${SENTRY_AUTH_TOKEN:-$(op read --account my.1password.com "$SENTRY_TOKEN_REF" 2>/dev/null || true)}
+[ -n "$TOKEN" ] || fail "no Sentry auth token; set SENTRY_AUTH_TOKEN or store it in 1Password at $SENTRY_TOKEN_REF"
+SENTRY_AUTH_TOKEN="$TOKEN" sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$APP.dSYM" \
+  || fail "the dSYM upload to Sentry failed"
 git tag "$TAG"
 git push origin "$TAG"
 gh release create "$TAG" --verify-tag --generate-notes ${PRERELEASE:+--prerelease} "$ZIP" dist/appcast.xml

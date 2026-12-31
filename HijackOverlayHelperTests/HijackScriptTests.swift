@@ -1,5 +1,6 @@
 import Foundation
 import JavaScriptCore
+import Sentry
 import Testing
 @testable import HijackOverlayHelper
 
@@ -128,4 +129,24 @@ private func fakeAudioHijack() -> JSContext {
     #expect(nearest(900, 700) == .topCenter)
     #expect(nearest(100, 300) == .bottomLeft)
     #expect(nearest(1500, 900) == .topRight)
+}
+
+@Test func reportsCarryNoNames() {
+    let event = Event()
+    event.user = User(userId: "someone")
+    event.serverName = "Someones-Mac"
+    event.context = ["device": ["name": "Someone's Mac", "model": "Mac16,1"]]
+    let frame = Frame()
+    frame.package = "/Users/someone/Applications/HijackOverlayHelper.app/Contents/MacOS/HijackOverlayHelper"
+    event.stacktrace = SentryStacktrace(frames: [frame], registers: [:])
+    let exception = Exception(value: "No such file: /Users/someone/x", type: "NSError")
+    event.exceptions = [exception]
+
+    let scrubbed = ErrorReports.scrub(event, home: "/Users/someone")
+    #expect(scrubbed.user == nil)
+    #expect(scrubbed.serverName == nil)
+    #expect(scrubbed.context?["device"]?["name"] == nil)
+    #expect(scrubbed.context?["device"]?["model"] as? String == "Mac16,1")
+    #expect(frame.package == "~/Applications/HijackOverlayHelper.app/Contents/MacOS/HijackOverlayHelper")
+    #expect(exception.value == "No such file: ~/x")
 }

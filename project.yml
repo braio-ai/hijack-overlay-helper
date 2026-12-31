@@ -7,6 +7,10 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.11.2
+  # Exact pin: the code that sends reports must not change without review.
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.38.0
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -26,7 +30,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ai.braio.HijackOverlayHelper
-        # The Sparkle keys. The rest of Info.plist is generated from the INFOPLIST_KEY settings.
+        # Not a secret: it only allows sending reports. Empty turns reporting off.
+        SENTRY_DSN: "https://a91d8e0bdf6853f3db0509554c3619bd@o4511582935580672.ingest.de.sentry.io/4512695908958288"
+        # The Sparkle keys and the Sentry DSN. The rest of Info.plist is generated from the INFOPLIST_KEY settings.
         INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_CFBundleDisplayName: Hijack Overlay Helper
@@ -41,6 +47,8 @@ targets:
     dependencies:
       - package: Sparkle
         product: Sparkle
+      - package: Sentry
+        product: Sentry
     scheme:
       testTargets: [HijackOverlayHelperTests]
   HijackOverlayHelperTests:
