@@ -1,0 +1,29 @@
+name: Issue form
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  form:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.issue.number;
+            // Read the text again: the person may have edited it since the event.
+            const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number });
+            const { priority, body } = require("./.github/scripts/issue-form.cjs")(issue.body);
+            if (body === null) return;
+            if (priority) await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [priority] });
+            await github.rest.issues.update({ owner, repo, issue_number, body });

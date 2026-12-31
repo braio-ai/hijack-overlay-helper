@@ -1,0 +1,111 @@
+name: Bug
+description: Something should work and does not.
+type: Bug
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Applied as the matching `P0`–`P3` label automatically. This section is then removed from the text.
+      options:
+        - P0 — Drop everything
+        - P1 — Next up
+        - P2 — Normal queue
+        - P3 — Someday
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: "Exactly two lines, `**What will change:**` and `**Outcome:**`. For a reader outside engineering: no file paths, no names from the code."
+      placeholder: |
+        **What will change:** Export saves a PDF, not a blank page
+        **Outcome:** Managers send reports without a manual copy
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: "What happens today, and for whom. No solution. Then, each where there is one: `**Source**` the outside source, `**Log**` the lines that show the problem in a code block, `**Code path**` the places in the code as a list. Write `<redacted>` for every secret, account name and machine name."
+      placeholder: |
+        Managers cannot export a report over 500 rows: the page never loads.
+
+        **Source**
+        Sentry issue APP-42, 69 events
+
+        **Log**
+        ```
+        ExportJob failed after 30000 ms
+        ```
+
+        **Code path**
+        - The export renders every row: [`export.py:40-52`](https://github.com/<owner>/<repo>/blob/<full commit>/export.py#L40-L52)
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: "Numbered steps, then `**Expected**`, `**Actual**` with the error word for word, and `**Version**`: a release, a commit, or the word `unknown`. Mark steps nobody ran as `likely, not confirmed`."
+      placeholder: |
+        1. Open a report with 600 rows
+        2. Press Export
+
+        **Expected**
+        A PDF downloads
+
+        **Actual**
+        "504 Gateway Timeout"
+
+        **Version**
+        2.4.1
+    validations:
+      required: true
+  - type: textarea
+    id: cause
+    attributes:
+      label: Cause
+      description: "The causes under the label that says how sure they are: `**Reproduced**`, `**Confirmed in code**` or `**Hypothesis**`. Each with the place in the code where it goes wrong."
+      placeholder: |
+        **Confirmed in code**
+        - [`export.py:40-52`](https://github.com/<owner>/<repo>/blob/<full commit>/export.py#L40-L52) renders every row in one request
+    validations:
+      required: false
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: What a reader could take as included, with why or where it is done.
+      placeholder: |
+        - CSV export: filed as #41
+    validations:
+      required: false
+  - type: textarea
+    id: decisions_needed
+    attributes:
+      label: Decisions needed
+      description: Each open question, with who decides.
+      placeholder: |
+        - Render on the server or in the browser? The team lead decides.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      description: A checklist, each box checked by looking. The steps above give the expected result.
+      placeholder: |
+        - [ ] A 600-row report downloads as a PDF within 10 s
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related
+      description: Each related issue, with how it differs.
+      placeholder: |
+        - Related to #38: the same timeout, in the CSV export
+    validations:
+      required: false
