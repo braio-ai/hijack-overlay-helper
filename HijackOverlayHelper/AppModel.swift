@@ -20,6 +20,7 @@ final class AppModel {
     private(set) var state: HijackState?
 
     let overlay = OverlayController()
+    let updater = Updater()
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("HijackOverlayHelper")
     private var stateFile: URL { folder.appendingPathComponent("state.json") }
     private var watcher: DispatchSourceFileSystemObject?
