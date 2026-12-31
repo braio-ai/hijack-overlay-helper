@@ -29,6 +29,41 @@ enum OverlayStatus: Equatable {
     }
 }
 
+/// One of the six places the pill can sit in.
+enum OverlaySlot: String, CaseIterable, Identifiable {
+    case topLeft = "Top left", topCenter = "Top center", topRight = "Top right"
+    case bottomLeft = "Bottom left", bottomCenter = "Bottom center", bottomRight = "Bottom right"
+
+    static let edge: CGFloat = 16
+
+    var id: String { rawValue }
+
+    /// The centre of a pill of `size` in this slot.
+    /// `screen` is the whole display, `visible` is what the menu bar and the Dock leave free.
+    /// A Dock on the side shifts the middle of the free area away from the notch: `respectDock` picks
+    /// which middle the centre slots use.
+    func centre(screen: CGRect, visible: CGRect, size: CGSize, respectDock: Bool) -> CGPoint {
+        let x: CGFloat = switch self {
+        case .topLeft, .bottomLeft: visible.minX + Self.edge + size.width / 2
+        case .topCenter, .bottomCenter: respectDock ? visible.midX : screen.midX
+        case .topRight, .bottomRight: visible.maxX - Self.edge - size.width / 2
+        }
+        let y: CGFloat = switch self {
+        case .topLeft, .topCenter, .topRight: visible.maxY - Self.edge - size.height / 2
+        case .bottomLeft, .bottomCenter, .bottomRight: visible.minY + Self.edge + size.height / 2
+        }
+        return CGPoint(x: x, y: y)
+    }
+
+    static func nearest(to point: CGPoint, screen: CGRect, visible: CGRect, size: CGSize, respectDock: Bool) -> OverlaySlot {
+        allCases.min { a, b in
+            let p = a.centre(screen: screen, visible: visible, size: size, respectDock: respectDock)
+            let q = b.centre(screen: screen, visible: visible, size: size, respectDock: respectDock)
+            return hypot(p.x - point.x, p.y - point.y) < hypot(q.x - point.x, q.y - point.y)
+        } ?? .topRight
+    }
+}
+
 /// The floating pill: its window, what it shows, and what a click or a drag does.
 /// It is on screen only while the session runs.
 @MainActor @Observable
@@ -38,7 +73,6 @@ final class OverlayController {
     static let pillSize = CGSize(width: 116, height: 48)
     /// Room around the pill inside the clear panel, for the shadow and the spring overshoot.
     static let inset: CGFloat = 40
-    static let margin: CGFloat = 8
 
     private(set) var blockName = ""
     private(set) var status = OverlayStatus.stopped
@@ -48,14 +82,23 @@ final class OverlayController {
     /// The last levels, oldest first. All zero while nothing is measured.
     private(set) var levels = [Float](repeating: 0, count: barCount)
     private(set) var metered = false
+    /// While the pill is dragged: the slot it would land in. nil: no drag.
+    private(set) var dropTarget: OverlaySlot?
+    /// While the pill is dragged: the six slots inside the zones panel, top-left origin.
+    private(set) var zones: [OverlaySlot: CGPoint] = [:]
 
     /// The person wants the overlay on screen while a session runs.
     var shown: Bool { didSet { UserDefaults.standard.set(shown, forKey: "overlayShown"); present() } }
+    var slot: OverlaySlot { didSet { UserDefaults.standard.set(slot.rawValue, forKey: "overlaySlot"); place(animated: true) } }
+    /// Centre between the Dock on the side and the other edge, not under the notch.
+    var respectDock: Bool { didSet { UserDefaults.standard.set(respectDock, forKey: "overlayRespectDock"); place(animated: true) } }
 
     @ObservationIgnored var onToggleMic: () -> Void = {}
     @ObservationIgnored var makeMenu: () -> NSMenu = { NSMenu() }
 
     @ObservationIgnored private let panel = OverlayPanel()
+    @ObservationIgnored private let zonesPanel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                                                         backing: .buffered, defer: false)
     @ObservationIgnored private let meter = LevelMeter()
     @ObservationIgnored private var meterDevice: String?
     @ObservationIgnored private var device = ""
@@ -63,24 +106,36 @@ final class OverlayController {
     @ObservationIgnored private var session: HijackState.Session?
     @ObservationIgnored private var lastSound = Date.now
     @ObservationIgnored private var dragging = false
-    /// The screen point of the pill's centre, as the person left it. nil: the top right corner.
-    @ObservationIgnored private var centre: CGPoint?
+    /// The display the person dropped the pill on. Unknown or unplugged: the main one.
+    @ObservationIgnored private var screenName: String?
 
     init() {
         let defaults = UserDefaults.standard
         shown = defaults.object(forKey: "overlayShown") as? Bool ?? true
-        let saved = (defaults.string(forKey: "overlayCentre") ?? "").split(separator: ",").compactMap { Double($0) }
-        if saved.count == 2 { centre = CGPoint(x: saved[0], y: saved[1]) }
+        slot = OverlaySlot(rawValue: defaults.string(forKey: "overlaySlot") ?? "") ?? .topRight
+        respectDock = defaults.bool(forKey: "overlayRespectDock")
+        screenName = defaults.string(forKey: "overlayScreen")
 
         let host = NSHostingView(rootView: OverlayView(overlay: self))
         // The panel keeps its size: the pill animates inside it.
         host.sizingOptions = []
         panel.contentView = host
         panel.overlay = self
-        place()
+
+        let zonesHost = NSHostingView(rootView: DropZonesView(overlay: self))
+        zonesHost.sizingOptions = []
+        zonesPanel.contentView = zonesHost
+        zonesPanel.level = .statusBar
+        zonesPanel.isOpaque = false
+        zonesPanel.backgroundColor = .clear
+        zonesPanel.hasShadow = false
+        zonesPanel.ignoresMouseEvents = true
+        zonesPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+
+        place(animated: false)
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.place() }
+            MainActor.assumeIsolated { self?.place(animated: false) }
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.moved() }
@@ -102,12 +157,6 @@ final class OverlayController {
         present()
     }
 
-    func resetPosition() {
-        centre = nil
-        UserDefaults.standard.removeObject(forKey: "overlayCentre")
-        place()
-    }
-
     // MARK: Mouse, from the panel
 
     /// `point` is in the panel, and the pill is in its middle.
@@ -121,39 +170,64 @@ final class OverlayController {
     func click() { onToggleMic() }
     func dragStarted() { dragging = true }
 
-    /// The window moved. A drag ends when the button is up: keep the place, pulled inside the screen.
+    /// The window moved. While the button is down, show where the pill would land; when it is up, put it there.
     private func moved() {
         guard dragging else { return }
+        let point = CGPoint(x: panel.frame.midX, y: panel.frame.midY)
+        let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? targetScreen
+        let target = OverlaySlot.nearest(to: point, screen: screen.frame, visible: screen.visibleFrame,
+                                         size: Self.pillSize, respectDock: respectDock)
         guard NSEvent.pressedMouseButtons == 0 else {
+            showZones(on: screen, target: target)
+            // The last move may come before the button is up, and no event follows a still mouse.
             Task { try? await Task.sleep(for: .milliseconds(150)); moved() }
             return
         }
         dragging = false
-        let dropped = CGPoint(x: panel.frame.midX, y: panel.frame.midY)
-        let kept = Self.clamped(dropped, to: area(around: dropped))
-        centre = kept
-        UserDefaults.standard.set("\(kept.x),\(kept.y)", forKey: "overlayCentre")
-        place()
+        withAnimation(.easeOut(duration: 0.2), completionCriteria: .logicallyComplete) { dropTarget = nil } completion: {
+            MainActor.assumeIsolated { if self.dropTarget == nil { self.zonesPanel.orderOut(nil) } }
+        }
+        screenName = screen.localizedName
+        UserDefaults.standard.set(screenName, forKey: "overlayScreen")
+        // Setting the slot saves it and moves the panel. The same slot again still needs the move.
+        if slot == target { place(animated: true) } else { slot = target }
     }
 
-    private func area(around point: CGPoint) -> CGRect {
-        (NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main)?.visibleFrame ?? .zero
+    private func showZones(on screen: NSScreen, target: OverlaySlot) {
+        if zonesPanel.frame != screen.frame || zones.isEmpty {
+            zonesPanel.setFrame(screen.frame, display: false)
+            zones = Dictionary(uniqueKeysWithValues: OverlaySlot.allCases.map { slot in
+                let centre = slot.centre(screen: screen.frame, visible: screen.visibleFrame, size: Self.pillSize, respectDock: respectDock)
+                return (slot, CGPoint(x: centre.x - screen.frame.minX, y: screen.frame.maxY - centre.y))
+            })
+        }
+        if dropTarget == nil {
+            // Under the pill, so the pill is dragged over the zones.
+            zonesPanel.order(.below, relativeTo: panel.windowNumber)
+        }
+        if dropTarget != target { withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { dropTarget = target } }
     }
 
-    /// Puts the panel where the person left the pill, moved inside a screen if a display went away.
-    /// The stored place is not changed: it comes back when the display does.
-    private func place() {
-        let main = NSScreen.main?.visibleFrame ?? .zero
-        let wanted = centre ?? CGPoint(x: main.maxX, y: main.maxY)
-        let point = Self.clamped(wanted, to: centre == nil ? main : area(around: wanted), margin: centre == nil ? 16 : Self.margin)
-        panel.setFrameOrigin(CGPoint(x: point.x - panel.frame.width / 2, y: point.y - panel.frame.height / 2))
+    private var targetScreen: NSScreen {
+        NSScreen.screens.first { $0.localizedName == screenName } ?? NSScreen.main ?? NSScreen.screens[0]
     }
 
-    /// The nearest centre that keeps the whole pill `margin` points inside `area`.
-    static func clamped(_ centre: CGPoint, to area: CGRect, margin: CGFloat = margin) -> CGPoint {
-        let half = CGSize(width: pillSize.width / 2 + margin, height: pillSize.height / 2 + margin)
-        return CGPoint(x: min(max(centre.x, area.minX + half.width), max(area.minX + half.width, area.maxX - half.width)),
-                       y: min(max(centre.y, area.minY + half.height), max(area.minY + half.height, area.maxY - half.height)))
+    /// Puts the panel in its slot on its display.
+    private func place(animated: Bool) {
+        guard !NSScreen.screens.isEmpty, !dragging else { return }
+        let screen = targetScreen
+        let centre = slot.centre(screen: screen.frame, visible: screen.visibleFrame, size: Self.pillSize, respectDock: respectDock)
+        let frame = CGRect(x: centre.x - panel.frame.width / 2, y: centre.y - panel.frame.height / 2,
+                           width: panel.frame.width, height: panel.frame.height)
+        if animated && visible {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.28
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().setFrame(frame, display: true)
+            }
+        } else {
+            panel.setFrame(frame, display: true)
+        }
     }
 
     // MARK: State

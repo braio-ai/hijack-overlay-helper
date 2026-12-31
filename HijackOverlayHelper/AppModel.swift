@@ -128,7 +128,10 @@ final class AppModel {
             })
         }
         menu.addItem(.separator())
-        menu.addItem(ActionItem("Reset Position") { [weak self] in self?.overlay.resetPosition() })
+        for slot in OverlaySlot.allCases {
+            menu.addItem(ActionItem(slot.rawValue, checked: overlay.slot == slot) { [weak self] in self?.overlay.slot = slot })
+        }
+        menu.addItem(.separator())
         menu.addItem(ActionItem("Hide Overlay") { [weak self] in self?.overlay.shown = false })
         menu.addItem(.separator())
         menu.addItem(ActionItem("Settings…") { [weak self] in self?.openSettings() })

@@ -82,11 +82,25 @@ private func fakeAudioHijack() -> JSContext {
     #expect(LevelMeter.level(decibels: 3) == 1)
 }
 
-@MainActor @Test func overlayStaysInsideTheScreen() {
-    let area = CGRect(x: 100, y: 50, width: 1500, height: 900)
-    func clamp(_ x: CGFloat, _ y: CGFloat) -> CGPoint { OverlayController.clamped(CGPoint(x: x, y: y), to: area) }
-    #expect(clamp(700, 400) == CGPoint(x: 700, y: 400))
-    // 116 x 48 pill, 8 points from the edges.
-    #expect(clamp(0, 0) == CGPoint(x: 166, y: 82))
-    #expect(clamp(5000, 5000) == CGPoint(x: 1534, y: 918))
+@Test func overlaySlotsFollowTheDockSetting() {
+    // A 1728-point display with a menu bar on top and a 90-point Dock on the right.
+    let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+    let visible = CGRect(x: 0, y: 0, width: 1638, height: 1079)
+    let size = CGSize(width: 116, height: 48)
+    func centre(_ slot: OverlaySlot, dock: Bool) -> CGPoint {
+        slot.centre(screen: screen, visible: visible, size: size, respectDock: dock)
+    }
+    // Off: under the notch. On: in the middle of what the Dock leaves.
+    #expect(centre(.topCenter, dock: false) == CGPoint(x: 864, y: 1039))
+    #expect(centre(.topCenter, dock: true) == CGPoint(x: 819, y: 1039))
+    // The side slots never go under the Dock.
+    #expect(centre(.bottomRight, dock: false) == CGPoint(x: 1564, y: 40))
+    #expect(centre(.topLeft, dock: false) == CGPoint(x: 74, y: 1039))
+
+    func nearest(_ x: CGFloat, _ y: CGFloat) -> OverlaySlot {
+        .nearest(to: CGPoint(x: x, y: y), screen: screen, visible: visible, size: size, respectDock: false)
+    }
+    #expect(nearest(900, 700) == .topCenter)
+    #expect(nearest(100, 300) == .bottomLeft)
+    #expect(nearest(1500, 900) == .topRight)
 }

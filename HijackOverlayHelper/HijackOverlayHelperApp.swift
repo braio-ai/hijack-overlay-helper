@@ -88,9 +88,12 @@ struct SettingsView: View {
             }
             Section("Overlay") {
                 Toggle("Show overlay while the session runs", isOn: $overlay.shown)
-                LabeledContent("Position") {
-                    Button("Reset to top right") { model.overlay.resetPosition() }
+                Picker("Position", selection: $overlay.slot) {
+                    ForEach(OverlaySlot.allCases) { Text($0.rawValue).tag($0) }
                 }
+                Toggle("Center next to a Dock on the side", isOn: $overlay.respectDock)
+                Text("Off: the center positions sit in the middle of the display, under the notch. On: in the middle of the space the Dock leaves free.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Picker("Sound level from", selection: $model.levelDevice) {
                     // The saved device stays selectable while it is unplugged.
                     ForEach(Array(Set(LevelMeter.deviceNames + [model.levelDevice])).sorted(), id: \.self) { Text($0).tag($0) }

@@ -15,7 +15,9 @@ One small glass capsule above every window and Space, on screen only while the s
 - a red dot and a flat wave: the microphone is muted;
 - orange: the microphone is on and no sound has arrived for 5 seconds.
 
-Click it to mute or unmute. Drag it anywhere: it remembers the place. Right-click for the menu: mute, start or stop, pick the session, reset the position, hide. A hidden overlay comes back from the menu bar icon, with the hotkey, or when a session starts.
+Click it to mute or unmute. Right-click for the menu: mute, start or stop, pick the session, pick the position, hide.
+
+It sits in one of six positions: the corners and the middle of the top and the bottom. Drag it and the six positions appear on the screen; it lands in the nearest one and stays there after a restart. The position is also in the settings. With a Dock on the side, the middle positions sit under the notch; the setting "Center next to a Dock on the side" moves them to the middle of the space the Dock leaves free. A hidden overlay comes back from the menu bar icon, with the hotkey, or when a session starts.
 
 The wave is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it.
 

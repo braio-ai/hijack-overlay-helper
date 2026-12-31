@@ -118,3 +118,28 @@ struct Waveform: View {
         return 5 + CGFloat(levels[index]) * (reduceMotion ? 7 : 19)
     }
 }
+
+/// The six places the pill can be dropped in, shown over the whole display while it is dragged.
+struct DropZonesView: View {
+    var overlay: OverlayController
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if overlay.dropTarget != nil {
+                ForEach(OverlaySlot.allCases) { slot in
+                    let target = overlay.dropTarget == slot
+                    Capsule()
+                        .strokeBorder(.white.opacity(target ? 0.9 : 0.45), style: StrokeStyle(lineWidth: 1.5, dash: target ? [] : [5, 4]))
+                        .background(Capsule().fill(.black.opacity(target ? 0.28 : 0.14)))
+                        .frame(width: OverlayController.pillSize.width, height: OverlayController.pillSize.height)
+                        .glassEffect(target ? .regular.tint(Color.accentColor.opacity(0.45)) : .clear, in: .capsule)
+                        .scaleEffect(target ? 1.12 : 1)
+                        .position(overlay.zones[slot] ?? .zero)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
