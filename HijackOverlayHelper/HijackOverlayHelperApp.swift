@@ -9,7 +9,7 @@ struct HijackOverlayHelperApp: App {
         MenuBarExtra {
             MenuView(model: model)
         } label: {
-            Image(systemName: model.menuIcon)
+            MenuBarLabel(model: model)
         }
 
         Window("Hijack Overlay Helper", id: "settings") {
@@ -18,6 +18,22 @@ struct HijackOverlayHelperApp: App {
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
+    }
+}
+
+/// The menu bar icon. It is the one view that is always alive, so it lends its `openWindow` to the model.
+struct MenuBarLabel: View {
+    var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: model.menuIcon)
+            .onAppear {
+                model.openSettings = {
+                    openWindow(id: "settings")
+                    NSApp.activate()
+                }
+            }
     }
 }
 
@@ -39,22 +55,22 @@ struct SessionPicker: View {
 
 struct MenuView: View {
     var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         if model.state == nil {
             Text("Audio Hijack is not running")
         }
-        Button(model.selected?.running == true ? "Stop Session" : "Start Session", action: model.toggleSession)
-            .disabled(model.sessionName.isEmpty)
-        Button(model.selected?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone", action: model.toggleMic)
-            .disabled(model.selected?.micDisabled == nil)
+        ForEach(model.state?.running ?? []) { session in
+            Text("Running: \(session.name)")
+        }
+        Button(model.sessionActionTitle, action: model.toggleSession)
+            .disabled(model.sessionName.isEmpty && model.runningCount == 0)
+        Button(model.active?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone", action: model.toggleMic)
+            .disabled(model.active?.micDisabled == nil)
         SessionPicker(model: model)
         Divider()
-        Button("Settings…") {
-            openWindow(id: "settings")
-            NSApp.activate()
-        }
+        Button(model.overlay.shown ? "Hide Overlay" : "Show Overlay") { model.overlay.shown.toggle() }
+        Button("Settings…") { model.openSettings() }
         Button("Quit") { NSApp.terminate(nil) }
     }
 }
@@ -64,22 +80,38 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
+        @Bindable var overlay = model.overlay
         Form {
             Section("Audio Hijack") {
                 SessionPicker(model: model)
-                TextField("Microphone block", text: $model.blockName)
+                Picker("Microphone block", selection: $model.blockName) {
+                    // The saved block stays selectable while Audio Hijack is closed or the session lacks it.
+                    ForEach(Array(Set((model.selected?.blocks ?? []) + [model.blockName])).sorted(), id: \.self) { Text($0).tag($0) }
+                }
+                if let selected = model.selected, selected.micDisabled == nil {
+                    Text("“\(selected.name)” has no block named “\(model.blockName)”.").foregroundStyle(.orange)
+                }
                 if model.state == nil {
                     Text("Open Audio Hijack to list its sessions.").foregroundStyle(.secondary)
                 }
             }
             Section("Overlay") {
-                Picker("Position", selection: $model.overlayPosition) {
-                    ForEach(OverlayPosition.allCases) { Text($0.rawValue).tag($0) }
+                Toggle("Show overlay while the session runs", isOn: $overlay.shown)
+                Picker("Position", selection: $overlay.slot) {
+                    ForEach(OverlaySlot.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Toggle("Center next to a Dock on the side", isOn: $overlay.respectDock)
+                Text("Off: the center positions sit in the middle of the display, under the notch. On: in the middle of the space the Dock leaves free.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Picker("Sound level from", selection: $model.levelDevice) {
+                    // The saved device stays selectable while it is unplugged.
+                    ForEach(Array(Set(LevelMeter.deviceNames + [model.levelDevice])).sorted(), id: \.self) { Text($0).tag($0) }
                 }
             }
             Section("Hotkeys") {
                 LabeledContent("Start or stop session") { HotkeyRecorder(hotkey: $model.sessionHotkey) }
                 LabeledContent("Mute or unmute microphone") { HotkeyRecorder(hotkey: $model.micHotkey) }
+                LabeledContent("Show or hide overlay") { HotkeyRecorder(hotkey: $model.overlayHotkey) }
             }
             Section {
                 Toggle("Launch at login", isOn: $launchAtLogin)
@@ -92,13 +124,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 420)
         // In the Dock only while this window is open.
-        .onAppear {
-            NSApp.setActivationPolicy(.regular)
-            model.settingsOpen = true
-        }
-        .onDisappear {
-            NSApp.setActivationPolicy(.accessory)
-            model.settingsOpen = false
-        }
+        .onAppear { NSApp.setActivationPolicy(.regular) }
+        .onDisappear { NSApp.setActivationPolicy(.accessory) }
     }
 }

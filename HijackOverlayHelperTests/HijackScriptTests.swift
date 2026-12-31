@@ -19,6 +19,7 @@ private func fakeAudioHijack() -> JSContext {
     context.evaluateScript(#"""
     function session(name, block) {
       return { name, running: false, block,
+        get blocks() { return [this.block && Object.assign(this.block, { name: "Input Mic" }), { name: "Recorder" }, { name: "Recorder" }, { name: null }].filter(Boolean); },
         start() { this.running = true; }, stop() { this.running = false; },
         blockWithName(n) { return n === "Input Mic" ? this.block : null; } };
     }
@@ -34,16 +35,17 @@ private func fakeAudioHijack() -> JSContext {
 @Test func statusReportsEverySession() throws {
     let state = try run(.status, in: fakeAudioHijack())
     #expect(state.sessions == [
-        .init(name: "It's A", running: false, micDisabled: true),
-        .init(name: "B", running: false, micDisabled: false),
-        .init(name: "C", running: false, micDisabled: nil),
+        .init(name: "It's A", running: false, micDisabled: true, blocks: ["Input Mic", "Recorder"]),
+        .init(name: "B", running: false, micDisabled: false, blocks: ["Input Mic", "Recorder"]),
+        // Unnamed blocks and repeated names are left out.
+        .init(name: "C", running: false, micDisabled: nil, blocks: ["Recorder"]),
     ])
 }
 
 @Test func toggleSessionStartsUnmutedThenStops() throws {
     let context = fakeAudioHijack()
     var state = try run(.toggleSession, in: context)
-    #expect(state.sessions[0] == .init(name: "It's A", running: true, micDisabled: false))
+    #expect(state.sessions[0] == .init(name: "It's A", running: true, micDisabled: false, blocks: ["Input Mic", "Recorder"]))
     #expect(state.sessions[1].running == false)
     state = try run(.toggleSession, in: context)
     #expect(state.sessions[0].running == false)
@@ -57,10 +59,73 @@ private func fakeAudioHijack() -> JSContext {
     #expect(state.sessions.map(\.micDisabled) == [true, true, nil])
 }
 
+@Test func severalRunningSessionsActAsOne() throws {
+    let context = fakeAudioHijack()
+    // "B" was started in Audio Hijack itself, with its microphone on; the selected "It's A" is muted and stopped.
+    context.evaluateScript("app.sessions[1].start()")
+    var state = try run(.toggleMic, in: context)
+    // On in a running session means on: the toggle mutes, though the selected session was muted already.
+    #expect(state.sessions.map(\.micDisabled) == [true, true, nil])
+
+    context.evaluateScript("app.sessions[0].start(); app.sessions[0].block.disabled = false")
+    state = try run(.status, in: context)
+    #expect(state.running.map(\.name) == ["It's A", "B"])
+    // One microphone on, one muted: the overlay shows "on".
+    #expect(state.active(selected: "B") == .init(name: "B", running: true, micDisabled: false, blocks: ["Input Mic", "Recorder"]))
+    state = try run(.toggleMic, in: context)
+    #expect(state.active(selected: "B")?.micDisabled == true)
+
+    // Stop leaves nothing running, and does not start the selected session on the way.
+    state = try run(.toggleSession, session: "C", in: context)
+    #expect(state.running.isEmpty)
+    #expect(state.active(selected: "C") == .init(name: "C", running: false, micDisabled: nil, blocks: ["Recorder"]))
+    #expect(state.active(selected: "missing") == nil)
+}
+
 @Test func unknownSessionChangesNothing() throws {
     let context = fakeAudioHijack()
     _ = try run(.toggleSession, session: "missing", in: context)
     let state = try run(.toggleMic, session: "missing", in: context)
     #expect(state.sessions.map(\.running) == [false, false, false])
     #expect(state.sessions.map(\.micDisabled) == [true, false, nil])
+}
+
+@Test func overlayStatusFollowsSessionAndSilence() {
+    func status(running: Bool, mic: Bool?, quiet: Bool) -> OverlayStatus {
+        OverlayStatus(session: .init(name: "A", running: running, micDisabled: mic), quiet: quiet)
+    }
+    #expect(OverlayStatus(session: nil, quiet: true) == .stopped)
+    #expect(status(running: false, mic: false, quiet: true) == .stopped)
+    #expect(status(running: true, mic: false, quiet: false) == .live)
+    #expect(status(running: true, mic: false, quiet: true) == .quiet)
+    // Silence is expected when muted: it must not read as a lost signal.
+    #expect(status(running: true, mic: true, quiet: true) == .muted)
+    #expect(status(running: true, mic: nil, quiet: true) == .noBlock)
+    #expect(LevelMeter.level(decibels: -.infinity) == 0)
+    #expect(LevelMeter.level(decibels: -60) == 0)
+    #expect(LevelMeter.level(decibels: -25) == 0.5)
+    #expect(LevelMeter.level(decibels: 3) == 1)
+}
+
+@Test func overlaySlotsFollowTheDockSetting() {
+    // A 1728-point display with a menu bar on top and a 90-point Dock on the right.
+    let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+    let visible = CGRect(x: 0, y: 0, width: 1638, height: 1079)
+    let size = CGSize(width: 116, height: 48)
+    func centre(_ slot: OverlaySlot, dock: Bool) -> CGPoint {
+        slot.centre(screen: screen, visible: visible, size: size, respectDock: dock)
+    }
+    // Off: under the notch. On: in the middle of what the Dock leaves.
+    #expect(centre(.topCenter, dock: false) == CGPoint(x: 864, y: 1039))
+    #expect(centre(.topCenter, dock: true) == CGPoint(x: 819, y: 1039))
+    // The side slots never go under the Dock.
+    #expect(centre(.bottomRight, dock: false) == CGPoint(x: 1564, y: 40))
+    #expect(centre(.topLeft, dock: false) == CGPoint(x: 74, y: 1039))
+
+    func nearest(_ x: CGFloat, _ y: CGFloat) -> OverlaySlot {
+        .nearest(to: CGPoint(x: x, y: y), screen: screen, visible: visible, size: size, respectDock: false)
+    }
+    #expect(nearest(900, 700) == .topCenter)
+    #expect(nearest(100, 300) == .bottomLeft)
+    #expect(nearest(1500, 900) == .topRight)
 }

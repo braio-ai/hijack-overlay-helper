@@ -3,10 +3,25 @@
 A macOS menu bar app for [Audio Hijack](https://rogueamoeba.com/audiohijack/). It starts and stops one session, mutes and unmutes its microphone block, and shows the state in an overlay. It replaces Shortcuts and notifications.
 
 - Menu bar only: the app is in the Dock only while its settings window is open.
-- Two system-wide hotkeys: start or stop the session (⌃⌥⌘H), mute or unmute the microphone (⌃⌥⌘M). Change them in the settings.
-- The overlay is visible while the session runs. Its position is set in the settings.
-- Mute applies to the block with the configured name ("Input Mic") in every session, so it survives a switch to another session.
+- Three system-wide hotkeys: start or stop the session (⌃⌥⌘H), mute or unmute the microphone (⌃⌥⌘M), show or hide the overlay (⌃⌥⌘O). Change them in the settings.
+- The session and its microphone block are picked from lists in the settings. Mute applies to the block with that name ("Input Mic" by default) in every session, so it survives a switch to another session.
 - A change made in Audio Hijack itself appears within 3 seconds.
+
+## Overlay
+
+One small glass capsule above every window and Space, on screen only while the session runs:
+
+- a green dot and a moving wave: the sound goes out;
+- a red dot and a flat wave: the microphone is muted;
+- orange: the microphone is on and no sound has arrived for 5 seconds.
+
+It follows whatever runs, also a session started in Audio Hijack itself. With several sessions running it shows their number in place of the dot, and the microphone counts as on when it is on in any of them. Mute then mutes all of them, and "stop" stops all of them.
+
+Click it to mute or unmute. Right-click for the menu: mute, start or stop, pick the session, pick the position, hide.
+
+It sits in one of six positions: the corners and the middle of the top and the bottom. Drag it and the six positions appear on the screen; it lands in the nearest one and stays there after a restart. The position is also in the settings. With a Dock on the side, the middle positions sit under the notch; the setting "Center next to a Dock on the side" moves them to the middle of the space the Dock leaves free. A hidden overlay comes back from the menu bar icon, with the hotkey, or when a session starts.
+
+The wave is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it.
 
 ## Requirements
 
