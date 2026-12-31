@@ -9,7 +9,7 @@ struct HijackOverlayHelperApp: App {
         MenuBarExtra {
             MenuView(model: model)
         } label: {
-            Image(systemName: model.menuIcon)
+            MenuBarLabel(model: model)
         }
 
         Window("Hijack Overlay Helper", id: "settings") {
@@ -18,6 +18,22 @@ struct HijackOverlayHelperApp: App {
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
+    }
+}
+
+/// The menu bar icon. It is the one view that is always alive, so it lends its `openWindow` to the model.
+struct MenuBarLabel: View {
+    var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: model.menuIcon)
+            .onAppear {
+                model.openSettings = {
+                    openWindow(id: "settings")
+                    NSApp.activate()
+                }
+            }
     }
 }
 
@@ -39,7 +55,6 @@ struct SessionPicker: View {
 
 struct MenuView: View {
     var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         if model.state == nil {
@@ -51,10 +66,8 @@ struct MenuView: View {
             .disabled(model.selected?.micDisabled == nil)
         SessionPicker(model: model)
         Divider()
-        Button("Settings…") {
-            openWindow(id: "settings")
-            NSApp.activate()
-        }
+        Button(model.overlay.shown ? "Hide Overlay" : "Show Overlay") { model.overlay.shown.toggle() }
+        Button("Settings…") { model.openSettings() }
         Button("Quit") { NSApp.terminate(nil) }
     }
 }
@@ -64,6 +77,7 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
+        @Bindable var overlay = model.overlay
         Form {
             Section("Audio Hijack") {
                 SessionPicker(model: model)
@@ -73,8 +87,10 @@ struct SettingsView: View {
                 }
             }
             Section("Overlay") {
-                Picker("Position", selection: $model.overlayPosition) {
-                    ForEach(OverlayPosition.allCases) { Text($0.rawValue).tag($0) }
+                Toggle("Show overlay", isOn: $overlay.shown)
+                Toggle("Small until something changes", isOn: $overlay.compact)
+                LabeledContent("Position") {
+                    Button("Reset to top right") { model.overlay.resetPosition() }
                 }
                 Picker("Sound level from", selection: $model.levelDevice) {
                     // The saved device stays selectable while it is unplugged.
@@ -84,6 +100,7 @@ struct SettingsView: View {
             Section("Hotkeys") {
                 LabeledContent("Start or stop session") { HotkeyRecorder(hotkey: $model.sessionHotkey) }
                 LabeledContent("Mute or unmute microphone") { HotkeyRecorder(hotkey: $model.micHotkey) }
+                LabeledContent("Show or hide overlay") { HotkeyRecorder(hotkey: $model.overlayHotkey) }
             }
             Section {
                 Toggle("Launch at login", isOn: $launchAtLogin)
@@ -96,13 +113,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 420)
         // In the Dock only while this window is open.
-        .onAppear {
-            NSApp.setActivationPolicy(.regular)
-            model.settingsOpen = true
-        }
-        .onDisappear {
-            NSApp.setActivationPolicy(.accessory)
-            model.settingsOpen = false
-        }
+        .onAppear { NSApp.setActivationPolicy(.regular) }
+        .onDisappear { NSApp.setActivationPolicy(.accessory) }
     }
 }

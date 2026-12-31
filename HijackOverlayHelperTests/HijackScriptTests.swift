@@ -81,3 +81,31 @@ private func fakeAudioHijack() -> JSContext {
     #expect(LevelMeter.level(decibels: -25) == 0.5)
     #expect(LevelMeter.level(decibels: 3) == 1)
 }
+
+@Test func overlayAnchorPinsTheNearEdgeAndStaysOnScreen() {
+    let area = CGRect(x: 0, y: 0, width: 1500, height: 900)
+    let size = CGSize(width: 390, height: 128)
+    func drop(_ x: CGFloat, _ y: CGFloat = 400, width: CGFloat = 130) -> OverlayAnchor {
+        .dropped(pill: CGRect(x: x, y: y, width: width, height: 48), in: area)
+    }
+    #expect(drop(100) == OverlayAnchor(edge: .leading, x: 100, y: 424))
+    #expect(drop(700) == OverlayAnchor(edge: .center, x: 765, y: 424))
+    #expect(drop(1200) == OverlayAnchor(edge: .trailing, x: 1330, y: 424))
+    // Dropped half off the screen: pulled back so the open pill fits too.
+    #expect(drop(-60) == OverlayAnchor(edge: .leading, x: 8, y: 424))
+    #expect(drop(1450, 890) == OverlayAnchor(edge: .trailing, x: 1492, y: 868))
+
+    // The pinned edge does not move when the pill grows from 130 to 310 points.
+    for anchor in [drop(100), drop(700), drop(1200)] {
+        let frame = CGRect(origin: anchor.panelOrigin(size: size, inset: 40), size: size)
+        let small = anchor.pillRect(panel: frame, width: 130, inset: 40)
+        let wide = anchor.pillRect(panel: frame, width: 310, inset: 40)
+        switch anchor.edge {
+        case .leading: #expect(small.minX == anchor.x && wide.minX == anchor.x)
+        case .center: #expect(small.midX == anchor.x && wide.midX == anchor.x)
+        case .trailing: #expect(small.maxX == anchor.x && wide.maxX == anchor.x)
+        }
+        #expect(small.midY == anchor.y)
+        #expect(OverlayAnchor(rawValue: anchor.rawValue) == anchor)
+    }
+}

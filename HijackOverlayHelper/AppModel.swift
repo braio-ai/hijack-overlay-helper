@@ -8,19 +8,18 @@ final class AppModel {
 
     var sessionName: String { didSet { save(sessionName, "sessionName"); refresh() } }
     var blockName: String { didSet { save(blockName, "blockName"); poll() } }
-    var overlayPosition: OverlayPosition { didSet { save(overlayPosition.rawValue, "overlayPosition"); refresh() } }
     /// The audio device the overlay reads the sound level from: the one the session plays into.
     var levelDevice: String { didSet { save(levelDevice, "levelDevice"); refresh() } }
     var sessionHotkey: Hotkey? { didSet { save(sessionHotkey?.rawValue, "sessionHotkey"); applyHotkeys() } }
     var micHotkey: Hotkey? { didSet { save(micHotkey?.rawValue, "micHotkey"); applyHotkeys() } }
-    /// The overlay stays visible while the settings window is open, so a new position can be seen.
-    /// Starts true with the launch argument `-previewOverlay YES`, to look at the overlay without a running session.
-    var settingsOpen = UserDefaults.standard.bool(forKey: "previewOverlay") { didSet { refresh() } }
+    var overlayHotkey: Hotkey? { didSet { save(overlayHotkey?.rawValue, "overlayHotkey"); applyHotkeys() } }
+    /// Opens the settings window. Set by a view: only SwiftUI can open its own window.
+    var openSettings: () -> Void = {}
 
     /// nil: Audio Hijack is not running, or has not answered yet.
     private(set) var state: HijackState?
 
-    private let overlay = OverlayController()
+    let overlay = OverlayController()
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("HijackOverlayHelper")
     private var stateFile: URL { folder.appendingPathComponent("state.json") }
     private var watcher: DispatchSourceFileSystemObject?
@@ -31,14 +30,18 @@ final class AppModel {
         let defaults = UserDefaults.standard
         sessionName = defaults.string(forKey: "sessionName") ?? ""
         blockName = defaults.string(forKey: "blockName") ?? "Input Mic"
-        overlayPosition = OverlayPosition(rawValue: defaults.string(forKey: "overlayPosition") ?? "") ?? .topRight
         levelDevice = defaults.string(forKey: "levelDevice") ?? "Hijack Mic"
-        // ⌃⌥⌘H and ⌃⌥⌘M until the person records their own.
+        // ⌃⌥⌘H, ⌃⌥⌘M and ⌃⌥⌘O until the person records their own.
         let modifiers = NSEvent.ModifierFlags([.control, .option, .command]).carbon
         sessionHotkey = defaults.string(forKey: "sessionHotkey").map(Hotkey.init(rawValue:))
             ?? Hotkey(keyCode: 4, modifiers: modifiers, label: "⌃⌥⌘H")
         micHotkey = defaults.string(forKey: "micHotkey").map(Hotkey.init(rawValue:))
             ?? Hotkey(keyCode: 46, modifiers: modifiers, label: "⌃⌥⌘M")
+        overlayHotkey = defaults.string(forKey: "overlayHotkey").map(Hotkey.init(rawValue:))
+            ?? Hotkey(keyCode: 31, modifiers: modifiers, label: "⌃⌥⌘O")
+        overlay.onToggleMic = { [weak self] in self?.toggleMic() }
+        overlay.onToggleSession = { [weak self] in self?.toggleSession() }
+        overlay.makeMenu = { [weak self] in self?.overlayMenu() ?? NSMenu() }
 
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -108,12 +111,36 @@ final class AppModel {
     }
 
     private func refresh() {
-        overlay.update(session: selected, blockName: blockName, position: overlayPosition, preview: settingsOpen, device: levelDevice)
+        overlay.update(session: selected, blockName: blockName, device: levelDevice)
+    }
+
+    /// The menu of a right click on the overlay.
+    private func overlayMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.addItem(ActionItem(selected?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone",
+                                enabled: selected?.micDisabled != nil) { [weak self] in self?.toggleMic() })
+        menu.addItem(ActionItem(selected?.running == true ? "Stop Session" : "Start Session",
+                                enabled: !sessionName.isEmpty) { [weak self] in self?.toggleSession() })
+        menu.addItem(.separator())
+        for session in state?.sessions ?? [] {
+            menu.addItem(ActionItem(session.name, checked: session.name == sessionName) { [weak self] in
+                self?.sessionName = session.name
+            })
+        }
+        menu.addItem(.separator())
+        menu.addItem(ActionItem(overlay.compact ? "Open Overlay" : "Shrink Overlay") { [weak self] in self?.overlay.click(.capsule) })
+        menu.addItem(ActionItem("Reset Position") { [weak self] in self?.overlay.resetPosition() })
+        menu.addItem(ActionItem("Hide Overlay") { [weak self] in self?.overlay.shown = false })
+        menu.addItem(.separator())
+        menu.addItem(ActionItem("Settings…") { [weak self] in self?.openSettings() })
+        return menu
     }
 
     private func applyHotkeys() {
         HotkeyCenter.shared.set(id: 1, hotkey: sessionHotkey) { [weak self] in self?.toggleSession() }
         HotkeyCenter.shared.set(id: 2, hotkey: micHotkey) { [weak self] in self?.toggleMic() }
+        HotkeyCenter.shared.set(id: 3, hotkey: overlayHotkey) { [weak self] in self?.overlay.shown.toggle() }
     }
 
     private func save(_ value: String?, _ key: String) {

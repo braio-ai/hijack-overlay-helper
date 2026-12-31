@@ -3,11 +3,21 @@
 A macOS menu bar app for [Audio Hijack](https://rogueamoeba.com/audiohijack/). It starts and stops one session, mutes and unmutes its microphone block, and shows the state in an overlay. It replaces Shortcuts and notifications.
 
 - Menu bar only: the app is in the Dock only while its settings window is open.
-- Two system-wide hotkeys: start or stop the session (⌃⌥⌘H), mute or unmute the microphone (⌃⌥⌘M). Change them in the settings.
-- The overlay is a small glass pill, visible while the session runs. It opens with the session name for 2 seconds when something changes. Its position is set in the settings.
-- The wave in the overlay is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it. The pill turns orange when the microphone is on and no sound arrives for 5 seconds.
+- Three system-wide hotkeys: start or stop the session (⌃⌥⌘H), mute or unmute the microphone (⌃⌥⌘M), show or hide the overlay (⌃⌥⌘O). Change them in the settings.
 - Mute applies to the block with the configured name ("Input Mic") in every session, so it survives a switch to another session.
 - A change made in Audio Hijack itself appears within 3 seconds.
+
+## Overlay
+
+A floating row of glass pieces above every window and Space:
+
+- the microphone bubble: click to mute or unmute;
+- the capsule: a live wave of the sound and the session time. Click to shrink the overlay to the bubble and a short wave, click again to open it. When small, it opens for 2 seconds whenever the status changes;
+- the action bubble: start or stop the session.
+
+Drag it anywhere by any piece. It remembers the place, and the edge nearest to the side of the screen stays put when it opens and shrinks. Right-click for the menu: mute, start or stop, pick the session, shrink, reset the position, hide. A hidden overlay comes back from the menu bar icon, with the hotkey, or when a session starts.
+
+The wave is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it. The overlay turns orange when the microphone is on and no sound arrives for 5 seconds.
 
 ## Requirements
 
