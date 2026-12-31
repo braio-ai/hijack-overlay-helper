@@ -21,11 +21,14 @@ final class AppModel {
 
     let overlay = OverlayController()
     let updater = Updater()
+    let reports = ErrorReports()
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("HijackOverlayHelper")
     private var stateFile: URL { folder.appendingPathComponent("state.json") }
     private var watcher: DispatchSourceFileSystemObject?
     private var timer: Timer?
     private var commandCount = 0
+    /// Status commands sent since the last answer of Audio Hijack.
+    private var unanswered = 0
 
     init() {
         let defaults = UserDefaults.standard
@@ -73,9 +76,13 @@ final class AppModel {
 
     private func poll() {
         if NSRunningApplication.runningApplications(withBundleIdentifier: Self.audioHijackID).isEmpty {
+            unanswered = 0
             state = nil
             refresh()
         } else {
+            // 3 polls without an answer: external scripts are off in Audio Hijack, or the script broke.
+            unanswered += 1
+            if unanswered == 4 { reports.report("Audio Hijack does not answer") }
             run(.status)
         }
     }
@@ -87,7 +94,10 @@ final class AppModel {
         commandCount += 1
         let file = folder.appendingPathComponent("command-\(commandCount).ahcommand")
         let source = HijackScript.source(action: action, session: sessionName, block: blockName, stateFile: stateFile.path)
-        guard (try? source.write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
+        guard (try? source.write(to: file, atomically: true, encoding: .utf8)) != nil else {
+            reports.report("Command file not written")
+            return
+        }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         configuration.addsToRecentItems = false
@@ -100,7 +110,10 @@ final class AppModel {
 
     private func watchFolder() {
         let descriptor = open(folder.path, O_EVTONLY)
-        guard descriptor >= 0 else { return }
+        guard descriptor >= 0 else {
+            reports.report("State folder not watched")
+            return
+        }
         let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: .write, queue: .main)
         source.setEventHandler { [weak self] in
             MainActor.assumeIsolated { self?.readState() }
@@ -111,8 +124,9 @@ final class AppModel {
 
     private func readState() {
         guard let data = try? Data(contentsOf: stateFile),
-              let new = try? JSONDecoder().decode(HijackState.self, from: data),
-              new != state else { return }
+              let new = try? JSONDecoder().decode(HijackState.self, from: data) else { return }
+        unanswered = 0
+        guard new != state else { return }
         state = new
         refresh()
     }

@@ -23,6 +23,10 @@ It sits in one of six positions: the corners and the middle of the top and the b
 
 The wave is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it.
 
+## Error reports
+
+Off until you turn on "Send anonymous error reports" in the settings. Then crashes, hangs and failed commands go to [Sentry](https://sentry.io) (EU region). A report holds the app and macOS version, the Mac model and the stack trace. It holds no user name, no name of the Mac and no home folder path. A build from Xcode sends nothing.
+
 ## Requirements
 
 - macOS 27 and Xcode 27.
@@ -49,7 +53,7 @@ To publish a release, on the owner's Mac, from an up-to-date `main`:
 scripts/release 0.2.0
 ```
 
-It builds and signs the app, signs the archive with the Sparkle key from the login Keychain, tags the commit and creates the GitHub release. `DRY_RUN=1 scripts/release 0.2.0` does everything except the tag and the upload.
+It builds and signs the app, signs the archive with the Sparkle key from the login Keychain, uploads the debug symbols to Sentry with `sentry-cli`, tags the commit and creates the GitHub release. `DRY_RUN=1 scripts/release 0.2.0` does everything except the tag and the upload.
 
 Issue forms need the `Bug`, `Feature`, and `Task` issue types in the GitHub organization.
 

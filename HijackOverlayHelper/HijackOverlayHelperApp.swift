@@ -84,6 +84,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var overlay = model.overlay
         @Bindable var updater = model.updater
+        @Bindable var reports = model.reports
         Form {
             Section("Audio Hijack") {
                 SessionPicker(model: model)
@@ -120,6 +121,12 @@ struct SettingsView: View {
                 Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
                     .disabled(!updater.started)
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+            }
+            Section {
+                Toggle("Send anonymous error reports", isOn: $reports.enabled)
+                    .disabled(!reports.available)
+                Text("Crashes, hangs and failed commands go to Sentry (EU), without your name, the name of this Mac or your files.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Launch at login", isOn: $launchAtLogin)

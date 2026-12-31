@@ -15,7 +15,9 @@ A macOS 27 menu bar app that starts and stops an Audio Hijack session, mutes its
 - Never edit `HijackOverlayHelper.xcodeproj` by hand: change `project.yml`, run `xcodegen generate`, commit both.
 - Add a source file by putting it in the target's folder: synchronized folders pick it up without `xcodegen`.
 - Sign with team G292C8CN3X (`Apple Development`): another identity makes macOS ask for microphone access again.
-- Keep Sparkle pinned exactly in `project.yml`: the updater must not change without review.
+- Keep Sparkle and Sentry pinned exactly in `project.yml`: neither may change without review.
+- Import Sentry only in `ErrorReports`: its scrubber removes the names of the person and the Mac.
+- Report only fixed text with `ErrorReports.report`: a session or device name in a message leaves the Mac.
 - Keep `SUPublicEDKey` in `Info.plist` as it is: changing it needs a release signed with the old key.
 - Keep the Sparkle EdDSA private key in the login Keychain and a backup: without it no update reaches installed apps.
 - Keep the repository public: an installed app cannot download a release from a private one.
