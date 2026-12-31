@@ -82,6 +82,8 @@ final class OverlayController {
     /// The last levels, oldest first. All zero while nothing is measured.
     private(set) var levels = [Float](repeating: 0, count: barCount)
     private(set) var metered = false
+    /// How many sessions run. More than one is shown as a number in place of the dot.
+    private(set) var count = 0
     /// While the pill is dragged: the slot it would land in. nil: no drag.
     private(set) var dropTarget: OverlaySlot?
     /// While the pill is dragged: the six slots inside the zones panel, top-left origin.
@@ -142,7 +144,8 @@ final class OverlayController {
         }
     }
 
-    func update(session: HijackState.Session?, blockName: String, device: String) {
+    func update(session: HijackState.Session?, count: Int, blockName: String, device: String) {
+        if count != self.count { withAnimation(Self.spring) { self.count = count } }
         let wasRunning = self.session?.running == true
         if session?.running != self.session?.running || session?.micDisabled != self.session?.micDisabled {
             // A fresh start or an unmute gets the full wait before "No signal".

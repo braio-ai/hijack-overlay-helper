@@ -60,10 +60,13 @@ struct MenuView: View {
         if model.state == nil {
             Text("Audio Hijack is not running")
         }
-        Button(model.selected?.running == true ? "Stop Session" : "Start Session", action: model.toggleSession)
-            .disabled(model.sessionName.isEmpty)
-        Button(model.selected?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone", action: model.toggleMic)
-            .disabled(model.selected?.micDisabled == nil)
+        ForEach(model.state?.running ?? []) { session in
+            Text("Running: \(session.name)")
+        }
+        Button(model.sessionActionTitle, action: model.toggleSession)
+            .disabled(model.sessionName.isEmpty && model.runningCount == 0)
+        Button(model.active?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone", action: model.toggleMic)
+            .disabled(model.active?.micDisabled == nil)
         SessionPicker(model: model)
         Divider()
         Button(model.overlay.shown ? "Hide Overlay" : "Show Overlay") { model.overlay.shown.toggle() }

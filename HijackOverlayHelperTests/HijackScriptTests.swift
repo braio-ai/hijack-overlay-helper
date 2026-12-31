@@ -59,6 +59,29 @@ private func fakeAudioHijack() -> JSContext {
     #expect(state.sessions.map(\.micDisabled) == [true, true, nil])
 }
 
+@Test func severalRunningSessionsActAsOne() throws {
+    let context = fakeAudioHijack()
+    // "B" was started in Audio Hijack itself, with its microphone on; the selected "It's A" is muted and stopped.
+    context.evaluateScript("app.sessions[1].start()")
+    var state = try run(.toggleMic, in: context)
+    // On in a running session means on: the toggle mutes, though the selected session was muted already.
+    #expect(state.sessions.map(\.micDisabled) == [true, true, nil])
+
+    context.evaluateScript("app.sessions[0].start(); app.sessions[0].block.disabled = false")
+    state = try run(.status, in: context)
+    #expect(state.running.map(\.name) == ["It's A", "B"])
+    // One microphone on, one muted: the overlay shows "on".
+    #expect(state.active(selected: "B") == .init(name: "B", running: true, micDisabled: false, blocks: ["Input Mic", "Recorder"]))
+    state = try run(.toggleMic, in: context)
+    #expect(state.active(selected: "B")?.micDisabled == true)
+
+    // Stop leaves nothing running, and does not start the selected session on the way.
+    state = try run(.toggleSession, session: "C", in: context)
+    #expect(state.running.isEmpty)
+    #expect(state.active(selected: "C") == .init(name: "C", running: false, micDisabled: nil, blocks: ["Recorder"]))
+    #expect(state.active(selected: "missing") == nil)
+}
+
 @Test func unknownSessionChangesNothing() throws {
     let context = fakeAudioHijack()
     _ = try run(.toggleSession, session: "missing", in: context)

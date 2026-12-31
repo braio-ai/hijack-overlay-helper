@@ -53,11 +53,18 @@ final class AppModel {
         poll()
     }
 
+    /// The session picked in the settings: the one "start" starts.
     var selected: HijackState.Session? { state?.sessions.first { $0.name == sessionName } }
+    /// What is on air now: see `HijackState.active`.
+    var active: HijackState.Session? { state?.active(selected: sessionName) }
+    var runningCount: Int { state?.running.count ?? 0 }
+    var sessionActionTitle: String {
+        runningCount > 1 ? "Stop \(runningCount) Sessions" : runningCount == 1 ? "Stop Session" : "Start Session"
+    }
 
     var menuIcon: String {
-        guard let selected, selected.running else { return "mic" }
-        return selected.micDisabled == false ? "mic.fill" : "mic.slash.fill"
+        guard let active, active.running else { return "mic" }
+        return active.micDisabled == false ? "mic.fill" : "mic.slash.fill"
     }
 
     func toggleSession() { run(.toggleSession) }
@@ -110,17 +117,17 @@ final class AppModel {
     }
 
     private func refresh() {
-        overlay.update(session: selected, blockName: blockName, device: levelDevice)
+        overlay.update(session: active, count: runningCount, blockName: blockName, device: levelDevice)
     }
 
     /// The menu of a right click on the overlay.
     private func overlayMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(ActionItem(selected?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone",
-                                enabled: selected?.micDisabled != nil) { [weak self] in self?.toggleMic() })
-        menu.addItem(ActionItem(selected?.running == true ? "Stop Session" : "Start Session",
-                                enabled: !sessionName.isEmpty) { [weak self] in self?.toggleSession() })
+        menu.addItem(ActionItem(active?.micDisabled == true ? "Unmute Microphone" : "Mute Microphone",
+                                enabled: active?.micDisabled != nil) { [weak self] in self?.toggleMic() })
+        menu.addItem(ActionItem(sessionActionTitle,
+                                enabled: !sessionName.isEmpty || runningCount > 0) { [weak self] in self?.toggleSession() })
         menu.addItem(.separator())
         for session in state?.sessions ?? [] {
             menu.addItem(ActionItem(session.name, checked: session.name == sessionName) { [weak self] in

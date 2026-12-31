@@ -49,7 +49,7 @@ struct OverlayView: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Microphone, \(status.label(blockName: overlay.blockName)). Click to \(status == .muted ? "unmute" : "mute")")
+        .accessibilityLabel("Microphone, \(status.label(blockName: overlay.blockName))\(overlay.count > 1 ? ", \(overlay.count) sessions running" : ""). Click to \(status == .muted ? "unmute" : "mute")")
     }
 
     /// A near-white plate over the glass, so the pill reads the same on any background,
@@ -67,6 +67,9 @@ struct OverlayView: View {
             Circle().fill(tint.opacity(scheme == .dark ? 0.24 : 0.16))
             if status == .quiet || status == .noBlock {
                 Image(systemName: "exclamationmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(tint)
+            } else if overlay.count > 1 {
+                Text("\(overlay.count)").font(.system(size: 11.5, weight: .bold)).foregroundStyle(tint)
+                    .transition(.scale.combined(with: .opacity))
             } else {
                 Circle().fill(tint).frame(width: 8, height: 8)
                     .phaseAnimator([false, true]) { dot, dim in
