@@ -1,16 +1,24 @@
 # AGENTS.md
 
 ## Project
-A macOS 27 menu bar app that starts and stops an Audio Hijack session, mutes its microphone block and shows the state in an overlay. Swift 6, SwiftUI and AppKit, no packages. App code is in `HijackOverlayHelper/`, tests in `HijackOverlayHelperTests/`.
+A macOS 27 menu bar app that starts and stops an Audio Hijack session, mutes its microphone block and shows the state in an overlay. Swift 6, SwiftUI and AppKit; Sparkle is the only package. App code is in `HijackOverlayHelper/`, tests in `HijackOverlayHelperTests/`.
 
 ## Commands
 - Build and test: `xcodebuild test -project HijackOverlayHelper.xcodeproj -scheme HijackOverlayHelper -derivedDataPath build`
 - Run: `open build/Build/Products/Debug/HijackOverlayHelper.app`
+- Without the team certificate, add `CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=` to build ad-hoc.
+- Release: `scripts/release <version>` on the owner's Mac only, from an up-to-date `main`; `DRY_RUN=1` publishes nothing.
 
 ## Traps
 - Talk to Audio Hijack only through `HijackScript`: it has no AppleScript, and a script answers only by writing the state file.
 - Never start a session or change a block on the developer's machine to test: it changes their live audio. Test the script against the fake in the tests.
-- Add a source file by putting it in the target's folder: the project uses synchronized folders, so do not edit `project.pbxproj` for it.
+- Never edit `HijackOverlayHelper.xcodeproj` by hand: change `project.yml`, run `xcodegen generate`, commit both.
+- Add a source file by putting it in the target's folder: synchronized folders pick it up without `xcodegen`.
+- Sign with team G292C8CN3X (`Apple Development`): another identity makes macOS ask for microphone access again.
+- Keep Sparkle pinned exactly in `project.yml`: the updater must not change without review.
+- Keep `SUPublicEDKey` in `Info.plist` as it is: changing it needs a release signed with the old key.
+- Keep the Sparkle EdDSA private key in the login Keychain and a backup: without it no update reaches installed apps.
+- Keep the repository public: an installed app cannot download a release from a private one.
 
 ## Before done
 <!-- Every place a change must reach: entry points, clients, contracts, translations, docs. -->

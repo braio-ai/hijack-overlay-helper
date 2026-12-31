@@ -37,7 +37,19 @@ xcodebuild test -project HijackOverlayHelper.xcodeproj -scheme HijackOverlayHelp
 open build/Build/Products/Debug/HijackOverlayHelper.app
 ```
 
-The build is signed to run locally. A Developer ID signature and notarization are not set up yet.
+Builds are signed with the Apple Development certificate of team G292C8CN3X. Without it, add `CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=` to the command. A Developer ID signature and notarization are not set up.
+
+## Updates
+
+An installed app checks the [releases](https://github.com/braio-ai/hijack-overlay-helper/releases) of this repository once a day through [Sparkle](https://sparkle-project.org) and installs a new version by itself. "Check for Updates…" in the menu checks at once; the settings turn the daily check off. A build from Xcode never updates itself.
+
+To publish a release, on the owner's Mac, from an up-to-date `main`:
+
+```sh
+scripts/release 0.2.0
+```
+
+It builds and signs the app, signs the archive with the Sparkle key from the login Keychain, tags the commit and creates the GitHub release. `DRY_RUN=1 scripts/release 0.2.0` does everything except the tag and the upload.
 
 Issue forms need the `Bug`, `Feature`, and `Task` issue types in the GitHub organization.
 

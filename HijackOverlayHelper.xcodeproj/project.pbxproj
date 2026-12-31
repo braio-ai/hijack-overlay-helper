@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F03F32191845CF0FF33D8C28 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 58AF82D87FAE28EA0FBD8388 /* Sparkle */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		9AAB27F0651AB5306DC38E0C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -42,6 +46,17 @@
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		96025D788302197F4A0D189F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F03F32191845CF0FF33D8C28 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
 		5D408A5397D6A63DFB72C7B6 /* Products */ = {
 			isa = PBXGroup;
@@ -70,6 +85,7 @@
 			buildPhases = (
 				66805999B1DCFC8D9340B3E8 /* Sources */,
 				EEA830804A2188C26A831566 /* Resources */,
+				96025D788302197F4A0D189F /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -80,6 +96,7 @@
 			);
 			name = HijackOverlayHelper;
 			packageProductDependencies = (
+				58AF82D87FAE28EA0FBD8388 /* Sparkle */,
 			);
 			productName = HijackOverlayHelper;
 			productReference = DDE466ED9A8EEFD226DFC140 /* HijackOverlayHelper.app */;
@@ -117,9 +134,11 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					1EAF234A22CF122173F0BBA5 = {
+						DevelopmentTeam = G292C8CN3X;
 						ProvisioningStyle = Manual;
 					};
 					AFCA26B4AD5C4822CA318ABD = {
+						DevelopmentTeam = G292C8CN3X;
 						ProvisioningStyle = Manual;
 					};
 				};
@@ -133,6 +152,9 @@
 			);
 			mainGroup = C1ED8ECEC19D9BEC7DFFF706;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2E64A29A5665CCB2F643FCC3 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5D408A5397D6A63DFB72C7B6 /* Products */;
 			projectDirPath = "";
@@ -220,11 +242,12 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 0.1.0;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = G292C8CN3X;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -313,11 +336,12 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 0.1.0;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = G292C8CN3X;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -352,7 +376,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HijackOverlayHelper.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hijack Overlay Helper";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
@@ -370,7 +397,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HijackOverlayHelper.entitlements;
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hijack Overlay Helper";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
@@ -415,6 +446,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		2E64A29A5665CCB2F643FCC3 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		58AF82D87FAE28EA0FBD8388 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2E64A29A5665CCB2F643FCC3 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 55CC08CC9B810E612300F7C6 /* Project object */;
 }

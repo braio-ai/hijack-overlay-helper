@@ -70,6 +70,8 @@ struct MenuView: View {
         SessionPicker(model: model)
         Divider()
         Button(model.overlay.shown ? "Hide Overlay" : "Show Overlay") { model.overlay.shown.toggle() }
+        Button("Check for Updates…") { model.updater.check() }
+            .disabled(!model.updater.started)
         Button("Settings…") { model.openSettings() }
         Button("Quit") { NSApp.terminate(nil) }
     }
@@ -81,6 +83,7 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var overlay = model.overlay
+        @Bindable var updater = model.updater
         Form {
             Section("Audio Hijack") {
                 SessionPicker(model: model)
@@ -112,6 +115,11 @@ struct SettingsView: View {
                 LabeledContent("Start or stop session") { HotkeyRecorder(hotkey: $model.sessionHotkey) }
                 LabeledContent("Mute or unmute microphone") { HotkeyRecorder(hotkey: $model.micHotkey) }
                 LabeledContent("Show or hide overlay") { HotkeyRecorder(hotkey: $model.overlayHotkey) }
+            }
+            Section {
+                Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
+                    .disabled(!updater.started)
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             }
             Section {
                 Toggle("Launch at login", isOn: $launchAtLogin)
