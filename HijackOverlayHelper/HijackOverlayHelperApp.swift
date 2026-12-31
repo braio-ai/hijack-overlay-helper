@@ -87,8 +87,7 @@ struct SettingsView: View {
                 }
             }
             Section("Overlay") {
-                Toggle("Show overlay", isOn: $overlay.shown)
-                Toggle("Small until something changes", isOn: $overlay.compact)
+                Toggle("Show overlay while the session runs", isOn: $overlay.shown)
                 LabeledContent("Position") {
                     Button("Reset to top right") { model.overlay.resetPosition() }
                 }

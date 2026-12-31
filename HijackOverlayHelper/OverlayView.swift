@@ -1,166 +1,79 @@
 import SwiftUI
 
-/// The colours of the soft buttons: a tinted fill with a hairline ring, never a solid red or green.
-private struct Soft {
-    var fill: Color
-    var ring: Color
-    var ink: Color
-
-    static func red(_ scheme: ColorScheme) -> Soft {
-        let red = Color(red: 0.898, green: 0.212, blue: 0.173)
-        return scheme == .dark
-            ? Soft(fill: red.opacity(0.24), ring: red.opacity(0.45), ink: Color(red: 0.93, green: 0.45, blue: 0.42))
-            : Soft(fill: red.opacity(0.14), ring: red.opacity(0.30), ink: red)
-    }
-
-    static func green(_ scheme: ColorScheme) -> Soft {
-        scheme == .dark
-            ? Soft(fill: Color(red: 0.19, green: 0.82, blue: 0.35).opacity(0.12),
-                   ring: Color(red: 0.19, green: 0.82, blue: 0.35).opacity(0.24),
-                   ink: Color(red: 0.53, green: 0.78, blue: 0.60))
-            : Soft(fill: Color(red: 0.20, green: 0.78, blue: 0.35).opacity(0.16),
-                   ring: Color(red: 0.20, green: 0.78, blue: 0.35).opacity(0.35),
-                   ink: Color(red: 0.14, green: 0.54, blue: 0.24))
-    }
-
-    static func orange(_ scheme: ColorScheme) -> Soft {
-        let ink = scheme == .dark ? Color(red: 1, green: 0.62, blue: 0.04) : Color(red: 0.79, green: 0.20, blue: 0)
-        return Soft(fill: ink.opacity(0.18), ring: ink.opacity(0.35), ink: ink)
-    }
-
-    static func neutral(_ scheme: ColorScheme) -> Soft {
-        Soft(fill: (scheme == .dark ? Color.white.opacity(0.09) : .black.opacity(0.055)), ring: .clear, ink: .secondary)
-    }
-}
-
+/// One glass capsule: a status dot and the wave of the sound.
+/// Green and moving: the sound goes out. Red: muted. Orange: the microphone is on and nothing arrives.
 struct OverlayView: View {
     var overlay: OverlayController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
-    @Namespace private var glass
 
     private var status: OverlayStatus { overlay.status }
 
-    private var alignment: Alignment {
-        switch overlay.anchor.edge {
-        case .leading: .leading
-        case .center: .center
-        case .trailing: .trailing
-        }
-    }
-
-    private var statusColor: Soft {
+    private var tint: Color {
         switch status {
-        case .live: .green(scheme)
-        case .muted: .red(scheme)
-        case .quiet, .noBlock: .orange(scheme)
-        case .stopped: .neutral(scheme)
+        case .live, .stopped: scheme == .dark ? Color(red: 0.19, green: 0.82, blue: 0.35) : Color(red: 0.14, green: 0.60, blue: 0.27)
+        case .muted: Color(red: 0.898, green: 0.212, blue: 0.173)
+        case .quiet, .noBlock: scheme == .dark ? Color(red: 1, green: 0.62, blue: 0.04) : Color(red: 0.79, green: 0.20, blue: 0)
         }
     }
 
     var body: some View {
-        ZStack(alignment: alignment) {
+        ZStack {
             Color.clear
             if overlay.visible {
                 pill.transition(reduceMotion ? .opacity : .scale(scale: 0.35).combined(with: .opacity))
             }
         }
-        .padding(.horizontal, OverlayController.inset)
         // Springs set by the controller become plain fades.
         .transaction { if reduceMotion { $0.animation = .easeInOut(duration: 0.2) } }
     }
 
     private var pill: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 0) {
-                micBubble
-                capsule.padding(.leading, 6)
-                if overlay.expanded {
-                    actionBubble
-                        .padding(.leading, 8)
-                        .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private var micBubble: some View {
-        let muted = status == .muted
-        return ZStack {
-            if muted || status == .quiet || status == .noBlock {
-                Circle().fill(statusColor.fill).overlay(Circle().strokeBorder(statusColor.ring, lineWidth: 0.5))
-                    .frame(width: 34, height: 34)
-                    .transition(.scale(scale: 0.5).combined(with: .opacity))
-            }
-            Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(status == .stopped ? AnyShapeStyle(.secondary) : status == .live ? AnyShapeStyle(.primary) : AnyShapeStyle(statusColor.ink))
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .modifier(Bubble(piece: .mic, overlay: overlay, glass: glass, jelly: muted, reduceMotion: reduceMotion))
-        .accessibilityLabel(muted ? "Microphone, muted. Click to unmute" : "Microphone, on. Click to mute")
-    }
-
-    private var actionBubble: some View {
-        let running = status != .stopped
-        let soft = running ? Soft.red(scheme) : Soft.green(scheme)
-        return ZStack {
-            Circle().fill(soft.fill).overlay(Circle().strokeBorder(soft.ring, lineWidth: 0.5))
-                .frame(width: 34, height: 34)
-            Image(systemName: running ? "stop.fill" : "play.fill")
-                .font(.system(size: running ? 11 : 13, weight: .semibold))
-                .foregroundStyle(soft.ink)
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .modifier(Bubble(piece: .action, overlay: overlay, glass: glass, jelly: running, reduceMotion: reduceMotion))
-        .accessibilityLabel(running ? "Stop session" : "Start session")
-    }
-
-    /// Names the new status for a moment after a change, and whenever there is no sound to draw.
-    private var showsLabel: Bool { overlay.expanded && (overlay.flashing || status != .live) }
-
-    private var capsule: some View {
         HStack(spacing: 10) {
-            if overlay.expanded {
-                slot.transition(.scale(scale: 0.4).combined(with: .opacity))
-            }
-            Group {
-                if showsLabel {
-                    Text(status == .live ? overlay.title : status == .stopped && overlay.title == "Choose a session"
-                        ? overlay.title : status.label(blockName: overlay.blockName))
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .id(status)
-                } else {
-                    Waveform(levels: overlay.expanded ? overlay.levels : Array(overlay.levels.suffix(10)),
-                             status: status, metered: overlay.metered, tint: statusColor.ink)
-                        .frame(maxWidth: overlay.expanded ? .infinity : nil)
-                }
-            }
-            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
-            if overlay.expanded, !overlay.elapsed.isEmpty {
-                Text(overlay.elapsed)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .monospacedDigit()
-                    .transition(.opacity)
+            slot
+            Waveform(levels: overlay.levels, status: status, metered: overlay.metered, tint: tint)
+        }
+        .frame(width: OverlayController.pillSize.width, height: OverlayController.pillSize.height)
+        .glassEffect(.regular, in: .capsule)
+        .background { shadow }
+        .scaleEffect(overlay.pressed ? 0.94 : 1)
+        .animation(.easeOut(duration: 0.1), value: overlay.pressed)
+        .keyframeAnimator(initialValue: CGSize(width: 1, height: 1), trigger: status == .muted) { view, scale in
+            view.scaleEffect(x: scale.width, y: scale.height)
+        } keyframes: { _ in
+            // The squash from the reference design, played on mute and on unmute.
+            KeyframeTrack {
+                CubicKeyframe(reduceMotion ? CGSize(width: 1, height: 1) : CGSize(width: 1.05, height: 0.86), duration: 0.22)
+                CubicKeyframe(reduceMotion ? CGSize(width: 1, height: 1) : CGSize(width: 0.98, height: 1.07), duration: 0.22)
+                CubicKeyframe(CGSize(width: 1, height: 1), duration: 0.3)
             }
         }
-        .padding(.horizontal, 14)
-        .frame(width: overlay.expanded ? 200 : 76, height: 48)
-        .clipped()
-        .modifier(Bubble(piece: .capsule, overlay: overlay, glass: glass, jelly: false, reduceMotion: reduceMotion, shape: AnyShape(Capsule())))
-        .accessibilityLabel("\(overlay.title), \(status.label(blockName: overlay.blockName)). Click to \(overlay.compact ? "open" : "shrink")")
+        .accessibilityElement()
+        .accessibilityLabel("Microphone, \(status.label(blockName: overlay.blockName)). Click to \(status == .muted ? "unmute" : "mute")")
+    }
+
+    /// A soft blurred shadow that lifts the pill off any background. Drawn by hand and cut out under the pill,
+    /// so it never shows through the glass.
+    private var shadow: some View {
+        ZStack {
+            Capsule().fill(.black.opacity(scheme == .dark ? 0.5 : 0.24)).blur(radius: 14).offset(y: 9)
+            Capsule().fill(.black.opacity(0.14)).blur(radius: 3).offset(y: 2)
+        }
+        .padding(-40)
+        .mask {
+            Rectangle().overlay { Capsule().padding(40).blendMode(.destinationOut) }.compositingGroup()
+        }
+        .padding(40)
+        .allowsHitTesting(false)
     }
 
     private var slot: some View {
         ZStack {
-            Circle().fill(statusColor.fill)
+            Circle().fill(tint.opacity(scheme == .dark ? 0.24 : 0.16))
             if status == .quiet || status == .noBlock {
-                Image(systemName: "exclamationmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(statusColor.ink)
+                Image(systemName: "exclamationmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(tint)
             } else {
-                Circle().fill(statusColor.ink).frame(width: 8, height: 8)
+                Circle().fill(tint).frame(width: 8, height: 8)
                     .phaseAnimator([false, true]) { dot, dim in
                         // Only the live dot breathes.
                         dot.opacity(dim && status == .live && !reduceMotion ? 0.45 : 1)
@@ -172,40 +85,7 @@ struct OverlayView: View {
     }
 }
 
-/// One glass piece of the pill: the surface, the shadow, the press and the squash when its state flips.
-private struct Bubble: ViewModifier {
-    var piece: OverlayPiece
-    var overlay: OverlayController
-    var glass: Namespace.ID
-    /// The squash plays each time this flips.
-    var jelly: Bool
-    var reduceMotion: Bool
-    var shape = AnyShape(Circle())
-
-    func body(content: Content) -> some View {
-        let squash: [CGSize] = reduceMotion ? [] : [CGSize(width: 1.2, height: 0.84), CGSize(width: 0.92, height: 1.1),
-                                                   CGSize(width: 1.04, height: 0.97)]
-        return content
-            .frame(minWidth: 48, minHeight: 48)
-            .glassEffect(.regular, in: shape)
-            .glassEffectID(piece, in: glass)
-            .shadow(color: .black.opacity(0.16), radius: 13, y: 9)
-            .shadow(color: .black.opacity(0.06), radius: 3, y: 2)
-            .scaleEffect(overlay.pressed == piece ? 0.92 : 1)
-            .animation(.easeOut(duration: 0.1), value: overlay.pressed)
-            .keyframeAnimator(initialValue: CGSize(width: 1, height: 1), trigger: jelly) { view, scale in
-                view.scaleEffect(x: scale.width, y: scale.height)
-            } keyframes: { _ in
-                KeyframeTrack {
-                    for size in squash { CubicKeyframe(size, duration: 0.18) }
-                    CubicKeyframe(CGSize(width: 1, height: 1), duration: 0.16)
-                }
-            }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { overlay.frames[piece] = $0 }
-    }
-}
-
-/// Live: the recent levels as bars. Muted or stopped: dots. No signal, or no level to read: a slow ripple.
+/// Live: the recent levels as bars. Muted: dots. No signal, or no level to read: a slow ripple.
 struct Waveform: View {
     var levels: [Float]
     var status: OverlayStatus
@@ -223,7 +103,7 @@ struct Waveform: View {
                     let wave = ripples ? 0.5 + 0.5 * sin(time * 2.86 - Double(index) * 0.45) : 0
                     Capsule()
                         .frame(width: 3, height: height(index, wave: wave))
-                        .opacity(ripples ? 0.22 + 0.33 * wave : status == .live ? 0.35 + 0.65 * Double(levels[index]) : 0.5)
+                        .opacity(ripples ? 0.22 + 0.33 * wave : status == .live ? 0.35 + 0.65 * Double(levels[index]) : 0.6)
                 }
             }
         }

@@ -9,15 +9,15 @@ A macOS menu bar app for [Audio Hijack](https://rogueamoeba.com/audiohijack/). I
 
 ## Overlay
 
-A floating row of glass pieces above every window and Space:
+One small glass capsule above every window and Space, on screen only while the session runs:
 
-- the microphone bubble: click to mute or unmute;
-- the capsule: a live wave of the sound and the session time. Click to shrink the overlay to the bubble and a short wave, click again to open it. When small, it opens for 2 seconds whenever the status changes;
-- the action bubble: start or stop the session.
+- a green dot and a moving wave: the sound goes out;
+- a red dot and a flat wave: the microphone is muted;
+- orange: the microphone is on and no sound has arrived for 5 seconds.
 
-Drag it anywhere by any piece. It remembers the place, and the edge nearest to the side of the screen stays put when it opens and shrinks. Right-click for the menu: mute, start or stop, pick the session, shrink, reset the position, hide. A hidden overlay comes back from the menu bar icon, with the hotkey, or when a session starts.
+Click it to mute or unmute. Drag it anywhere: it remembers the place. Right-click for the menu: mute, start or stop, pick the session, reset the position, hide. A hidden overlay comes back from the menu bar icon, with the hotkey, or when a session starts.
 
-The wave is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it. The overlay turns orange when the microphone is on and no sound arrives for 5 seconds.
+The wave is the sound level of the device the session plays into ("Hijack Mic", set in the settings). macOS asks for microphone access for it.
 
 ## Requirements
 

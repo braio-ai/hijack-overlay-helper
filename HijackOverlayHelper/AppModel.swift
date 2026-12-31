@@ -40,7 +40,6 @@ final class AppModel {
         overlayHotkey = defaults.string(forKey: "overlayHotkey").map(Hotkey.init(rawValue:))
             ?? Hotkey(keyCode: 31, modifiers: modifiers, label: "⌃⌥⌘O")
         overlay.onToggleMic = { [weak self] in self?.toggleMic() }
-        overlay.onToggleSession = { [weak self] in self?.toggleSession() }
         overlay.makeMenu = { [weak self] in self?.overlayMenu() ?? NSMenu() }
 
         try? FileManager.default.removeItem(at: folder)
@@ -129,7 +128,6 @@ final class AppModel {
             })
         }
         menu.addItem(.separator())
-        menu.addItem(ActionItem(overlay.compact ? "Open Overlay" : "Shrink Overlay") { [weak self] in self?.overlay.click(.capsule) })
         menu.addItem(ActionItem("Reset Position") { [weak self] in self?.overlay.resetPosition() })
         menu.addItem(ActionItem("Hide Overlay") { [weak self] in self?.overlay.shown = false })
         menu.addItem(.separator())
