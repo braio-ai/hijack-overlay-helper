@@ -19,6 +19,7 @@ private func fakeAudioHijack() -> JSContext {
     context.evaluateScript(#"""
     function session(name, block) {
       return { name, running: false, block,
+        get blocks() { return [this.block && Object.assign(this.block, { name: "Input Mic" }), { name: "Recorder" }, { name: "Recorder" }, { name: null }].filter(Boolean); },
         start() { this.running = true; }, stop() { this.running = false; },
         blockWithName(n) { return n === "Input Mic" ? this.block : null; } };
     }
@@ -34,16 +35,17 @@ private func fakeAudioHijack() -> JSContext {
 @Test func statusReportsEverySession() throws {
     let state = try run(.status, in: fakeAudioHijack())
     #expect(state.sessions == [
-        .init(name: "It's A", running: false, micDisabled: true),
-        .init(name: "B", running: false, micDisabled: false),
-        .init(name: "C", running: false, micDisabled: nil),
+        .init(name: "It's A", running: false, micDisabled: true, blocks: ["Input Mic", "Recorder"]),
+        .init(name: "B", running: false, micDisabled: false, blocks: ["Input Mic", "Recorder"]),
+        // Unnamed blocks and repeated names are left out.
+        .init(name: "C", running: false, micDisabled: nil, blocks: ["Recorder"]),
     ])
 }
 
 @Test func toggleSessionStartsUnmutedThenStops() throws {
     let context = fakeAudioHijack()
     var state = try run(.toggleSession, in: context)
-    #expect(state.sessions[0] == .init(name: "It's A", running: true, micDisabled: false))
+    #expect(state.sessions[0] == .init(name: "It's A", running: true, micDisabled: false, blocks: ["Input Mic", "Recorder"]))
     #expect(state.sessions[1].running == false)
     state = try run(.toggleSession, in: context)
     #expect(state.sessions[0].running == false)

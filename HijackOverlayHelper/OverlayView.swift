@@ -34,8 +34,8 @@ struct OverlayView: View {
             Waveform(levels: overlay.levels, status: status, metered: overlay.metered, tint: tint)
         }
         .frame(width: OverlayController.pillSize.width, height: OverlayController.pillSize.height)
+        .background { surface }
         .glassEffect(.regular, in: .capsule)
-        .background { shadow }
         .scaleEffect(overlay.pressed ? 0.94 : 1)
         .animation(.easeOut(duration: 0.1), value: overlay.pressed)
         .keyframeAnimator(initialValue: CGSize(width: 1, height: 1), trigger: status == .muted) { view, scale in
@@ -52,19 +52,14 @@ struct OverlayView: View {
         .accessibilityLabel("Microphone, \(status.label(blockName: overlay.blockName)). Click to \(status == .muted ? "unmute" : "mute")")
     }
 
-    /// A soft blurred shadow that lifts the pill off any background. Drawn by hand and cut out under the pill,
-    /// so it never shows through the glass.
-    private var shadow: some View {
-        ZStack {
-            Capsule().fill(.black.opacity(scheme == .dark ? 0.5 : 0.24)).blur(radius: 14).offset(y: 9)
-            Capsule().fill(.black.opacity(0.14)).blur(radius: 3).offset(y: 2)
-        }
-        .padding(-40)
-        .mask {
-            Rectangle().overlay { Capsule().padding(40).blendMode(.destinationOut) }.compositingGroup()
-        }
-        .padding(40)
-        .allowsHitTesting(false)
+    /// A near-white plate over the glass, so the pill reads the same on any background,
+    /// with a wide soft shadow and a tight one that lift it off the screen.
+    private var surface: some View {
+        Capsule()
+            .fill(scheme == .dark ? Color(white: 0.16).opacity(0.86) : Color.white.opacity(0.88))
+            .overlay { Capsule().strokeBorder(scheme == .dark ? Color.white.opacity(0.14) : .black.opacity(0.08), lineWidth: 0.5) }
+            .shadow(color: .black.opacity(scheme == .dark ? 0.55 : 0.26), radius: 16, y: 10)
+            .shadow(color: .black.opacity(0.10), radius: 3, y: 2)
     }
 
     private var slot: some View {

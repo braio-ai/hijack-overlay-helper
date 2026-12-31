@@ -10,6 +10,8 @@ struct HijackState: Codable, Equatable {
         var running: Bool
         /// nil: the session has no block with the configured name.
         var micDisabled: Bool?
+        /// The names of the session's blocks, for the block picker. Unnamed blocks are left out.
+        var blocks: [String] = []
         var id: String { name }
     }
 
@@ -55,7 +57,8 @@ enum HijackScript {
     }
     const state = { sessions: app.sessions.map(s => {
       const b = mic(s);
-      return { name: s.name, running: s.running, micDisabled: b ? b.disabled : null };
+      const blocks = [...new Set(s.blocks.map(x => x.name).filter(n => n))];
+      return { name: s.name, running: s.running, micDisabled: b ? b.disabled : null, blocks };
     }) };
     const q = t => "'" + t.replace(/'/g, "'\\''") + "'";
     // Written to a temporary file and moved: the app must never read half a state.

@@ -81,7 +81,13 @@ struct SettingsView: View {
         Form {
             Section("Audio Hijack") {
                 SessionPicker(model: model)
-                TextField("Microphone block", text: $model.blockName)
+                Picker("Microphone block", selection: $model.blockName) {
+                    // The saved block stays selectable while Audio Hijack is closed or the session lacks it.
+                    ForEach(Array(Set((model.selected?.blocks ?? []) + [model.blockName])).sorted(), id: \.self) { Text($0).tag($0) }
+                }
+                if let selected = model.selected, selected.micDisabled == nil {
+                    Text("“\(selected.name)” has no block named “\(model.blockName)”.").foregroundStyle(.orange)
+                }
                 if model.state == nil {
                     Text("Open Audio Hijack to list its sessions.").foregroundStyle(.secondary)
                 }
