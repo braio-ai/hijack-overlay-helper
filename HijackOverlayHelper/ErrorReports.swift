@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import Sentry
 
-/// The only place that talks to Sentry. Nothing is sent until the person turns reports on in the
-/// settings, and never from a debug build. `SentryDSN` in Info.plist names the project.
+/// The only place that talks to Sentry. Reports are on until the person turns them off in the
+/// settings, and never sent from a debug build. `SentryDSN` in Info.plist names the project.
 @MainActor @Observable
 final class ErrorReports {
     /// False in a debug build or a build without a DSN: the switch in the settings is then off.
@@ -17,7 +17,7 @@ final class ErrorReports {
         #else
         available = !Self.dsn.isEmpty
         #endif
-        enabled = UserDefaults.standard.bool(forKey: "errorReports")
+        enabled = UserDefaults.standard.object(forKey: "errorReports") as? Bool ?? true
         apply()
     }
 

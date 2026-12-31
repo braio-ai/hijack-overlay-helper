@@ -25,7 +25,7 @@ The wave is the sound level of the device the session plays into ("Hijack Mic", 
 
 ## Error reports
 
-Off until you turn on "Send anonymous error reports" in the settings. Then crashes, hangs and failed commands go to [Sentry](https://sentry.io) (EU region). A report holds the app and macOS version, the Mac model and the stack trace. It holds no user name, no name of the Mac and no home folder path. A build from Xcode sends nothing.
+On by default; "Send anonymous error reports" in the settings turns them off. Crashes, hangs and failed commands go to [Sentry](https://sentry.io) (EU region). A report holds the app and macOS version, the Mac model and the stack trace. It holds no user name, no name of the Mac and no home folder path. A build from Xcode sends nothing.
 
 ## Requirements
 
