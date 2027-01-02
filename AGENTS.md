@@ -14,7 +14,7 @@ A macOS 27 menu bar app that starts and stops an Audio Hijack session, mutes its
 - Never start a session or change a block on the developer's machine to test: it changes their live audio. Test the script against the fake in the tests.
 - Never edit `HijackOverlayHelper.xcodeproj` by hand: change `project.yml`, run `xcodegen generate`, commit both.
 - Add a source file by putting it in the target's folder: synchronized folders pick it up without `xcodegen`.
-- Sign with team G292C8CN3X (`Apple Development`): another identity makes macOS ask for microphone access again.
+- Sign with team G292C8CN3X, builds with `Apple Development`, releases with `Developer ID Application`: another identity makes macOS ask for microphone access again.
 - Keep Sparkle and Sentry pinned exactly in `project.yml`: neither may change without review.
 - Import Sentry only in `ErrorReports`: its scrubber removes the names of the person and the Mac.
 - Report only fixed text with `ErrorReports.report`: a session or device name in a message leaves the Mac.

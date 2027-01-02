@@ -41,7 +41,7 @@ xcodebuild test -project HijackOverlayHelper.xcodeproj -scheme HijackOverlayHelp
 open build/Build/Products/Debug/HijackOverlayHelper.app
 ```
 
-Builds are signed with the Apple Development certificate of team G292C8CN3X. Without it, add `CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=` to the command. A Developer ID signature and notarization are not set up.
+Builds are signed with the Apple Development certificate of team G292C8CN3X. Without it, add `CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=` to the command. Releases are signed with Developer ID and notarized.
 
 ## Updates
 
@@ -53,7 +53,13 @@ To publish a release, on the owner's Mac, from an up-to-date `main`:
 scripts/release 0.2.0
 ```
 
-It builds and signs the app, signs the archive with the Sparkle key from the login Keychain, uploads the debug symbols to Sentry with `sentry-cli`, tags the commit and creates the GitHub release. `DRY_RUN=1 scripts/release 0.2.0` does everything except the tag and the upload.
+It builds the app, signs it with Developer ID, has Apple notarize it, signs the archive with the Sparkle key from the login Keychain, uploads the debug symbols to Sentry with `sentry-cli`, tags the commit and creates the GitHub release. `DRY_RUN=1 scripts/release 0.2.0` does everything except the tag, the symbols and the GitHub release; it still sends the app to Apple for notarization.
+
+Once per Mac, save an App Store Connect API key of team G292C8CN3X for the notarization in the Keychain:
+
+```sh
+xcrun notarytool store-credentials hijack-overlay-helper --key <AuthKey.p8> --key-id <key id> --issuer <issuer id>
+```
 
 Issue forms need the `Bug`, `Feature`, and `Task` issue types in the GitHub organization.
 
