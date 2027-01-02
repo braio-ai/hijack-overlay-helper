@@ -1,5 +1,7 @@
 # Hijack Overlay Helper
 
+![A hotkey starts the Audio Hijack session and the overlay appears; it turns red when the microphone is muted, and it can be dragged to six positions](https://github.com/user-attachments/assets/969b4117-2af5-47e5-bb79-e71807343ca6)
+
 A macOS menu bar app for [Audio Hijack](https://rogueamoeba.com/audiohijack/). It starts and stops one session, mutes and unmutes its microphone block, and shows the state in an overlay. It replaces Shortcuts and notifications.
 
 - Menu bar only: the app is in the Dock only while its settings window is open.
