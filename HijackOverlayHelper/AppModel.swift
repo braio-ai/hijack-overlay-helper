@@ -29,6 +29,7 @@ final class AppModel {
     private var commandCount = 0
     /// Status commands sent since the last answer of Audio Hijack.
     private var unanswered = 0
+    private var pending = PendingCommands()
 
     init() {
         let defaults = UserDefaults.standard
@@ -71,14 +72,35 @@ final class AppModel {
         return active.micDisabled == false ? "mic.fill" : "mic.slash.fill"
     }
 
-    func toggleSession() { run(.toggleSession) }
-    func toggleMic() { run(.toggleMic) }
+    func toggleSession() { send(.toggleSession) }
+    func toggleMic() { send(.toggleMic) }
+
+    private var hijackRuns: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: Self.audioHijackID).isEmpty
+    }
+
+    /// Sends at once when Audio Hijack answers; otherwise launches it and sends after its first answer.
+    private func send(_ action: HijackAction) {
+        if state != nil, hijackRuns {
+            run(action)
+        } else {
+            pending.add(action)
+            poll()
+        }
+    }
 
     private func poll() {
-        if NSRunningApplication.runningApplications(withBundleIdentifier: Self.audioHijackID).isEmpty {
+        if pending.expire() {
+            NSSound.beep()
+            reports.report("Audio Hijack did not take a command after launch")
+        }
+        if !hijackRuns {
             unanswered = 0
             state = nil
+            // Any write to the folder makes us read this file: an old one would pass for an answer.
+            try? FileManager.default.removeItem(at: stateFile)
             refresh()
+            if !pending.isEmpty { run(.status) }
         } else {
             // 3 polls without an answer: external scripts are off in Audio Hijack, or the script broke.
             unanswered += 1
@@ -126,6 +148,7 @@ final class AppModel {
         guard let data = try? Data(contentsOf: stateFile),
               let new = try? JSONDecoder().decode(HijackState.self, from: data) else { return }
         unanswered = 0
+        pending.take(for: new, selected: sessionName).forEach(run)
         guard new != state else { return }
         state = new
         refresh()
