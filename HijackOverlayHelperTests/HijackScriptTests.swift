@@ -91,6 +91,36 @@ private func fakeAudioHijack() -> JSContext {
     #expect(state.sessions.map(\.micDisabled) == [true, false, nil])
 }
 
+@Test func commandsWaitForAudioHijackToStart() {
+    let start = Date(timeIntervalSince1970: 0)
+    let loading = HijackState(sessions: [])
+    let ready = HijackState(sessions: [.init(name: "A", running: false, micDisabled: true)])
+    var pending = PendingCommands()
+    pending.add(.toggleSession, now: start)
+    pending.add(.toggleSession, now: start + 1)
+    pending.add(.toggleMic, now: start + 1)
+    // An answer without the session: Audio Hijack is still loading, nothing is lost.
+    var taken = pending.take(for: loading, selected: "A", now: start + 2)
+    #expect(taken == [])
+    // Each command goes out once, also after a second press and a second answer.
+    taken = pending.take(for: ready, selected: "A", now: start + 3)
+    #expect(taken == [.toggleSession, .toggleMic])
+    taken = pending.take(for: ready, selected: "A", now: start + 4)
+    #expect(taken == [])
+    var expired = pending.expire(now: start + 100)
+    #expect(!expired)
+
+    // Too late: the session must not start by surprise.
+    pending.add(.toggleSession, now: start)
+    expired = pending.expire(now: start + 29)
+    #expect(!expired)
+    taken = pending.take(for: ready, selected: "A", now: start + 30)
+    #expect(taken == [])
+    expired = pending.expire(now: start + 30)
+    #expect(expired)
+    #expect(pending.isEmpty)
+}
+
 @Test func overlayStatusFollowsSessionAndSilence() {
     func status(running: Bool, mic: Bool?, quiet: Bool) -> OverlayStatus {
         OverlayStatus(session: .init(name: "A", running: running, micDisabled: mic), quiet: quiet)
