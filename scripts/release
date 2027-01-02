@@ -15,7 +15,7 @@ NOTARY_PROFILE=${NOTARY_PROFILE:-hijack-overlay-helper}
 SENTRY_ORG=braio
 SENTRY_PROJECT=hijack-overlay-helper-macos
 # An organization token: it uploads symbols for every project of the organization.
-SENTRY_TOKEN_REF=${SENTRY_TOKEN_REF:-op://Braio DevOps/Sentry - Verborra - AuthKey/credential}
+SENTRY_TOKEN_REF=${SENTRY_TOKEN_REF:-op://Braio/Sentry - Verborra - AuthKey/credential}
 
 usage() { echo "usage: scripts/release <version>   (<n>.<n>.<n> with an optional -suffix, e.g. 0.2.0 or 0.2.0-beta1)" >&2; exit 2; }
 fail() { echo "release: $*" >&2; exit 1; }
