@@ -1,14 +1,17 @@
 #!/bin/bash
-# Builds, signs and publishes a release from the owner's Mac. Installed apps find it through Sparkle.
+# Builds, signs, notarizes and publishes a release from the owner's Mac. Installed apps find it through Sparkle.
 # Usage: scripts/release <version>   <n>.<n>.<n> with an optional -suffix; a suffixed version is a prerelease.
 #        DRY_RUN=1 scripts/release <version>   builds and checks everything, leaves the result in dist/, publishes nothing.
-# Needs: the Apple Development certificate of team G292C8CN3X, the Sparkle EdDSA private key in the login
-# Keychain, `gh` signed in, and sentry-cli with a Sentry auth token for the dSYM upload: env SENTRY_AUTH_TOKEN,
+#        It still sends the app to Apple for notarization.
+# Needs: the Apple Development and Developer ID Application certificates of team G292C8CN3X, a notarytool
+# Keychain profile (README.md says how to add it), the Sparkle EdDSA private key in the login Keychain,
+# `gh` signed in, and sentry-cli with a Sentry auth token for the dSYM upload: env SENTRY_AUTH_TOKEN,
 # or else 1Password (`op`). Every check runs before the tag and the upload.
 set -euo pipefail
 
 REPO_URL=https://github.com/braio-ai/hijack-overlay-helper
 NAME=HijackOverlayHelper
+NOTARY_PROFILE=${NOTARY_PROFILE:-hijack-overlay-helper}
 SENTRY_ORG=braio
 SENTRY_PROJECT=hijack-overlay-helper-macos
 # An organization token: it uploads symbols for every project of the organization.
@@ -30,18 +33,30 @@ PRERELEASE=""
 [ "$VERSION" = "$BUILD_NUMBER" ] || PRERELEASE=1
 [ -z "$(git tag -l "$TAG")" ] || fail "the tag $TAG exists"
 
-# Release build for Apple silicon only, signed with the local certificate.
+ARCHIVE=build/$NAME.xcarchive
+EXPORT=build/export
+rm -rf "$ARCHIVE" "$EXPORT"
+
+# Release build for Apple silicon only.
 xcodebuild -quiet -project $NAME.xcodeproj -scheme $NAME -configuration Release -derivedDataPath build \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" build
-APP=build/Build/Products/Release/$NAME.app
+  -archivePath "$ARCHIVE" \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive
+# The export signs with Developer ID, also the helpers inside Sparkle.framework, which a plain build leaves ad-hoc.
+OPTIONS=build/ExportOptions.plist
+plutil -create xml1 "$OPTIONS"
+plutil -insert method -string developer-id "$OPTIONS"
+xcodebuild -quiet -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" -exportOptionsPlist "$OPTIONS"
+APP=$EXPORT/$NAME.app
+DSYM=$ARCHIVE/dSYMs/$NAME.app.dSYM
 
 KEY=$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$APP/Contents/Info.plist" 2>/dev/null || true)
 [ -n "$KEY" ] || fail "SUPublicEDKey is empty in the built Info.plist"
 BUILT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
 [ "$BUILT" = "$BUILD_NUMBER" ] || fail "the built app has version $BUILT, not $BUILD_NUMBER"
 
-SIGNING=$(codesign -dv "$APP" 2>&1 || true)
+SIGNING=$(codesign -dvv "$APP" 2>&1 || true)
 grep -qx "TeamIdentifier=G292C8CN3X" <<<"$SIGNING" || fail "the app is not signed by team G292C8CN3X"
+grep -q "^Authority=Developer ID Application:" <<<"$SIGNING" || fail "the app is not signed with a Developer ID certificate"
 codesign --verify --deep --strict "$APP" || fail "the code signature does not verify"
 # get-task-allow lets any process of the user attach to the app.
 ! codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow || fail "the release build carries get-task-allow"
@@ -49,7 +64,7 @@ codesign --verify --deep --strict "$APP" || fail "the code signature does not ve
 # Without a DSN the build sends no reports, and a crash report without its dSYM shows addresses only.
 DSN=$(/usr/libexec/PlistBuddy -c "Print :SentryDSN" "$APP/Contents/Info.plist" 2>/dev/null || true)
 [ -n "$DSN" ] || fail "SentryDSN is empty in the built Info.plist"
-[ -d "$APP.dSYM" ] || fail "no dSYM at $APP.dSYM"
+[ -d "$DSYM" ] || fail "no dSYM at $DSYM"
 command -v sentry-cli >/dev/null || fail "sentry-cli is missing; brew install getsentry/tools/sentry-cli"
 
 ARCHS_FOUND=$(lipo -archs "$APP/Contents/MacOS/$NAME")
@@ -58,6 +73,15 @@ ARCHS_FOUND=$(lipo -archs "$APP/Contents/MacOS/$NAME")
 rm -rf dist
 mkdir -p dist
 ZIP="dist/$NAME.$TAG.zip"
+
+# Apple takes an archive, but the ticket is stapled to the app: the published zip is made after that.
+ditto -c -k --keepParent "$APP" build/notarize.zip
+xcrun notarytool submit build/notarize.zip --keychain-profile "$NOTARY_PROFILE" --wait \
+  || fail "the notarization request failed; README.md says how to add the Keychain profile $NOTARY_PROFILE"
+# notarytool can exit 0 for a rejected app; then there is no ticket to staple.
+xcrun stapler staple "$APP" \
+  || fail "no notarization ticket; see: xcrun notarytool log <submission id> --keychain-profile $NOTARY_PROFILE"
+spctl --assess --type execute "$APP" || fail "Gatekeeper rejects the app"
 ditto -c -k --keepParent "$APP" "$ZIP"
 
 # Signs the zip with the EdDSA private key from the login Keychain.
@@ -75,7 +99,7 @@ fi
 # The token reaches sentry-cli only through its environment.
 TOKEN=${SENTRY_AUTH_TOKEN:-$(op read --account my.1password.com "$SENTRY_TOKEN_REF" 2>/dev/null || true)}
 [ -n "$TOKEN" ] || fail "no Sentry auth token; set SENTRY_AUTH_TOKEN or store it in 1Password at $SENTRY_TOKEN_REF"
-SENTRY_AUTH_TOKEN="$TOKEN" sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$APP.dSYM" \
+SENTRY_AUTH_TOKEN="$TOKEN" sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$DSYM" \
   || fail "the dSYM upload to Sentry failed"
 git tag "$TAG"
 git push origin "$TAG"
